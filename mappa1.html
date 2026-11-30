@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supermercato Boscolo — Mappa del Punto Vendita</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --highlight-corsia: rgba(96, 165, 250, 0.45);
+      --highlight-modulo: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 900px; margin: 0 auto; }
+
+    .header-bar { text-align: center; margin-bottom: 12px; }
+    h1 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #1e293b; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+    /* Box ricerca compatto ed elegante */
+    .search-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      position: sticky;
+      top: 8px;
+      z-index: 100;
+      margin-bottom: 14px;
+    }
+
+    .search-row { display: flex; gap: 8px; }
+    input {
+      flex: 1; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.95rem; outline: none; background: #f1f5f9;
+    }
+    input:focus { background: #fff; border-color: var(--primary); }
+    button.btn-cerca {
+      padding: 10px 16px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+
+    .result-box {
+      margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+      background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
+    }
+
+    /* Contenitore Planimetria Grafica */
+    .map-container {
+      position: relative;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    /* Immagine della planimetria stilizzata del supermercato */
+    .map-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      opacity: 0.95;
+    }
+
+    /* Overlay per gli elementi evidenziati */
+    .map-overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    /* Zone evidenziate sulla planimetria (percentuali relative alla mappa) */
+    .zone-marker {
+      position: absolute;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: transparent;
+    }
+
+    .zone-marker.corsia-active {
+      background: var(--highlight-corsia);
+      border: 2px solid #2563eb;
+    }
+
+    .zone-marker.modulo-active {
+      background: var(--highlight-modulo);
+      color: #ffffff;
+      border: 2px solid #1e40af;
+      box-shadow: 0 0 10px rgba(29, 78, 216, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-bar">
+      <h1>Supermercato Boscolo</h1>
+      <p class="sub">Trova subito i prodotti nel punto vendita</p>
+    </div>
+
+    <!-- Box ricerca lato cliente -->
+    <div class="search-card">
+      <div class="search-row">
+        <input id="inputRicerca" type="text" placeholder="Scansiona o scrivi EAN (es. 8001111111111)" />
+        <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
+      </div>
+      <div id="risultatoRicerca" class="result-box">
+        Inserisci un codice articolo per visualizzarlo sulla planimetria.
+      </div>
+    </div>
+
+    <!-- Mappa con planimetria visiva -->
+    <div class="map-container">
+      <img src="https://lh3.googleusercontent.com/d/1S_Y1Z-m_xJ-J_Z3Z3Z3" class="map-img" alt="Planimetria Supermercato Boscolo" id="mapImage" onerror="fallbackMappaGrafica(this)" />
+      <div class="map-overlay" id="mapOverlay"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "supermercato_posizioni_v1";
+
+    // Mappatura delle coordinate percentuali (X, Y, Larghezza, Altezza) sulla planimetria
+    const mappaCoordinate = {
+      // Corsie Centrali
+      "C01": { x: 38, y: 30, w: 4, h: 42 },
+      "POS-C01-SX-M01": { x: 38.5, y: 31, w: 1.5, h: 4 },
+      "POS-C01-SX-M02": { x: 38.5, y: 36, w: 1.5, h: 4 },
+      "POS-C01-DX-M01": { x: 40.5, y: 31, w: 1.5, h: 4 },
+
+      "C02": { x: 45, y: 30, w: 4, h: 42 },
+      "POS-C02-SX-M01": { x: 45.5, y: 31, w: 1.5, h: 4 },
+      "POS-C02-DX-M03": { x: 47.5, y: 41, w: 1.5, h: 4 },
+
+      "C03": { x: 52, y: 30, w
