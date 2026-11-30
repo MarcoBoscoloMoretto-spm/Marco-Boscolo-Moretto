@@ -38,12 +38,76 @@
       margin-bottom: 14px;
     }
 
-    .search-row { display: flex; gap: 8px; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      position: relative;
+    }
+
+    .input-wrap {
+      flex: 1;
+      position: relative;
+    }
+
     input {
-      flex: 1; padding: 10px 14px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 1rem; outline: none; background: #f1f5f9;
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      background: #f1f5f9;
     }
     input:focus { background: #fff; border-color: var(--primary); }
+
+    /* Menu suggerimenti stile Google */
+    .suggestions-box {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 200;
+    }
+
+    .suggestions-box.open {
+      display: block;
+    }
+
+    .suggestion-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.92rem;
+    }
+
+    .suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion-item:hover,
+    .suggestion-item.selected {
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    .suggestion-code {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+
     button.btn-cerca {
       padding: 10px 18px; background: var(--primary); color: #fff;
       border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
@@ -90,7 +154,15 @@
 
     <div class="search-card">
       <div class="search-row">
-        <input id="inputRicerca" type="text" placeholder="Cerca per nome (es. Emmental) o codice EAN" />
+        <div class="input-wrap">
+          <input
+            id="inputRicerca"
+            type="text"
+            autocomplete="off"
+            placeholder="Cerca per nome (es. Emmental) o codice EAN"
+          />
+          <div id="suggestionsBox" class="suggestions-box" role="listbox"></div>
+        </div>
         <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
       </div>
       <div id="risultatoRicerca" class="result-box">
@@ -198,6 +270,9 @@
       "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
     };
 
+    let suggerimentiCorrenti = [];
+    let indiceSelezionato = -1;
+
     function caricaArchivio() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -212,6 +287,82 @@
         if (raw) return { ...CATALOGO_DEFAULT, ...JSON.parse(raw) };
       } catch (e) {}
       return { ...CATALOGO_DEFAULT };
+    }
+
+    function getProdottiDisponibili() {
+      const archivio = caricaArchivio();
+      const catalogo = caricaCatalogo();
+
+      return Object.keys(archivio)
+        .filter(codice => {
+          const item = archivio[codice];
+          return item && Array.isArray(item.posizioni) && item.posizioni.length > 0;
+        })
+        .map(codice => ({
+          codice,
+          nome: catalogo[codice] || archivio[codice].nome || `Articolo ${codice}`,
+          posizioni: archivio[codice].posizioni
+        }));
+    }
+
+    function aggiornaSuggerimenti() {
+      const inputEl = document.getElementById("inputRicerca");
+      const boxEl = document.getElementById("suggestionsBox");
+      const q = inputEl.value.trim().toLowerCase();
+
+      indiceSelezionato = -1;
+
+      if (!q) {
+        suggerimentiCorrenti = [];
+        boxEl.classList.remove("open");
+        boxEl.innerHTML = "";
+        return;
+      }
+
+      const disponibili = getProdottiDisponibili();
+      suggerimentiCorrenti = disponibili
+        .filter(p =>
+          p.nome.toLowerCase().includes(q) ||
+          p.codice.toLowerCase().includes(q)
+        )
+        .slice(0, 6);
+
+      if (!suggerimentiCorrenti.length) {
+        boxEl.classList.remove("open");
+        boxEl.innerHTML = "";
+        return;
+      }
+
+      boxEl.innerHTML = suggerimentiCorrenti
+        .map((item, idx) => `
+          <div class="suggestion-item" data-index="${idx}" onclick="selezionaSuggerimento(${idx})">
+            <span><strong>${item.nome}</strong></span>
+            <span class="suggestion-code">${item.codice}</span>
+          </div>
+        `)
+        .join("");
+
+      boxEl.classList.add("open");
+    }
+
+    function aggiornaEvidenziazioneSuggerimento() {
+      const items = document.querySelectorAll(".suggestion-item");
+      items.forEach((el, idx) => {
+        el.classList.toggle("selected", idx === indiceSelezionato);
+      });
+    }
+
+    function selezionaSuggerimento(idx) {
+      const scelto = suggerimentiCorrenti[idx];
+      if (!scelto) return;
+      document.getElementById("inputRicerca").value = scelto.nome;
+      chiudiSuggerimenti();
+      cercaProdotto();
+    }
+
+    function chiudiSuggerimenti() {
+      document.getElementById("suggestionsBox").classList.remove("open");
+      indiceSelezionato = -1;
     }
 
     function resetEvidenziazioni() {
@@ -241,10 +392,10 @@
     }
 
     function cercaProdotto() {
+      chiudiSuggerimenti();
       const q = document.getElementById("inputRicerca").value.trim().toLowerCase();
       const box = document.getElementById("risultatoRicerca");
-      const archivio = caricaArchivio();
-      const catalogo = caricaCatalogo();
+      const disponibili = getProdottiDisponibili();
 
       if (!q) {
         box.innerHTML = "Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.";
@@ -252,31 +403,59 @@
         return;
       }
 
-      // 1) Cerca per codice articolo esatto
-      let codiceTrovato = Object.keys(archivio).find(k => k.toLowerCase() === q);
+      // 1) Corrispondenza esatta per codice o nome
+      let trovato = disponibili.find(
+        p => p.codice.toLowerCase() === q || p.nome.toLowerCase() === q
+      );
 
-      // 2) Se non trovato per codice, cerca per nome prodotto nel catalogo
-      if (!codiceTrovato) {
-        codiceTrovato = Object.keys(catalogo).find(cod =>
-          (catalogo[cod] || "").toLowerCase().includes(q) && archivio[cod]
+      // 2) Altrimenti prima corrispondenza parziale sul nome o codice
+      if (!trovato) {
+        trovato = disponibili.find(
+          p => p.nome.toLowerCase().includes(q) || p.codice.toLowerCase().includes(q)
         );
       }
 
-      if (!codiceTrovato) {
-        box.innerHTML = `Nessun risultato trovato per <strong>${q}</strong>.`;
+      if (!trovato) {
+        box.innerHTML = `Nessun prodotto disponibile trovato per <strong>${q}</strong>.`;
         resetEvidenziazioni();
         return;
       }
 
-      const nomeProdotto = catalogo[codiceTrovato] || "Prodotto senza nome";
-      const posizioni = archivio[codiceTrovato]?.posizioni || [];
-
-      box.innerHTML = `<strong>${nomeProdotto}</strong> (<code>${codiceTrovato}</code>) — Posizione/i: <strong>${posizioni.join(", ")}</strong>`;
-      evidenziaPosizioni(posizioni);
+      box.innerHTML = `<strong>${trovato.nome}</strong> (<code>${trovato.codice}</code>) — Posizione/i: <strong>${trovato.posizioni.join(", ")}</strong>`;
+      evidenziaPosizioni(trovato.posizioni);
     }
 
-    document.getElementById("inputRicerca").addEventListener("keydown", e => {
-      if (e.key === "Enter") cercaProdotto();
+    const inputRicercaEl = document.getElementById("inputRicerca");
+
+    inputRicercaEl.addEventListener("input", aggiornaSuggerimenti);
+
+    inputRicercaEl.addEventListener("keydown", e => {
+      const boxOpen = document.getElementById("suggestionsBox").classList.contains("open");
+
+      if (e.key === "ArrowDown" && boxOpen && suggerimentiCorrenti.length) {
+        e.preventDefault();
+        indiceSelezionato = (indiceSelezionato + 1) % suggerimentiCorrenti.length;
+        aggiornaEvidenziazioneSuggerimento();
+      } else if (e.key === "ArrowUp" && boxOpen && suggerimentiCorrenti.length) {
+        e.preventDefault();
+        indiceSelezionato = (indiceSelezionato - 1 + suggerimentiCorrenti.length) % suggerimentiCorrenti.length;
+        aggiornaEvidenziazioneSuggerimento();
+      } else if (e.key === "Escape") {
+        chiudiSuggerimenti();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (boxOpen && indiceSelezionato >= 0) {
+          selezionaSuggerimento(indiceSelezionato);
+        } else {
+          cercaProdotto();
+        }
+      }
+    });
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".search-card")) {
+        chiudiSuggerimenti();
+      }
     });
   </script>
 </body>
