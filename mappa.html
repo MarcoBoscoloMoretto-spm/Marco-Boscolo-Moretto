@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mappa Punto Vendita — Ricerca Prodotto</title>
   <style>
     :root {
@@ -20,18 +20,48 @@
       --speciale-bordo: #f59e0b;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
-    .wrap { max-width: 500px; margin: 0 auto; } /* Ottimizzato per larghezza smartphone */
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 820px) {
+      .wrap {
+        max-width: 900px;
+      }
+    }
 
     .header-bar {
       text-align: center;
       margin-bottom: 12px;
     }
-    h1 { margin: 0; font-size: 1.3rem; font-weight: 800; color: #1e293b; }
-    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
 
-    /* Box di ricerca sticky/in evidenza */
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
     .search-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -44,7 +74,11 @@
       margin-bottom: 16px;
     }
 
-    .search-row { display: flex; gap: 8px; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
     input {
       flex: 1;
       padding: 12px 14px;
@@ -54,4 +88,359 @@
       outline: none;
       background: #f1f5f9;
     }
-    input:focus
+
+    input:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+    }
+
+    button.btn-cerca {
+      padding: 12px 18px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    button.btn-cerca:active {
+      transform: scale(0.97);
+    }
+
+    .result-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.9rem;
+      color: #1e40af;
+      line-height: 1.4;
+    }
+
+    .legenda-mobile {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--card);
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-chiaro {
+      width: 12px;
+      height: 12px;
+      background: var(--corsia-chiara);
+      border: 1px solid var(--corsia-bordo);
+      border-radius: 3px;
+    }
+
+    .dot-scuro {
+      width: 12px;
+      height: 12px;
+      background: var(--modulo-scuro);
+      border-radius: 3px;
+    }
+
+    .dot-speciale {
+      width: 12px;
+      height: 12px;
+      background: var(--speciale-bg);
+      border: 1px solid var(--speciale-bordo);
+      border-radius: 3px;
+    }
+
+    .mappa {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .corsia {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      transition: all 0.25s ease;
+    }
+
+    .corsia.evidenziata {
+      background: var(--corsia-chiara);
+      border-color: var(--corsia-bordo);
+    }
+
+    .corsia-titolo {
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      color: #0f172a;
+    }
+
+    .lati {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 820px) {
+      .lati {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+    }
+
+    .lato-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .lato-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .moduli {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .modulo {
+      padding: 10px 2px;
+      text-align: center;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-weight: 700;
+    }
+
+    .modulo.attivo {
+      background: var(--modulo-scuro);
+      color: var(--modulo-testo);
+      border-color: var(--modulo-scuro);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.4);
+    }
+
+    .zone-speciali {
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .zona-chip {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 3px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .zona-chip.attiva {
+      background: var(--speciale-bg);
+      border-color: var(--speciale-bordo);
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-bar">
+      <h1>Mappa Supermercato</h1>
+      <p class="sub">Inquadra il QR code o cerca un prodotto</p>
+    </div>
+
+    <div class="search-card">
+      <div class="search-row">
+        <input id="inputRicerca" type="text" placeholder="Codice articolo (es. 8001111111111)" />
+        <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
+      </div>
+      <div id="risultatoRicerca" class="result-box">
+        Inserisci un codice per evidenziare la posizione sulla mappa.
+      </div>
+    </div>
+
+    <div class="legenda-mobile">
+      <div class="legenda-item"><i class="dot-chiaro"></i> Corsia</div>
+      <div class="legenda-item"><i class="dot-scuro"></i> Modulo esatto</div>
+      <div class="legenda-item"><i class="dot-speciale"></i> Altre zone</div>
+    </div>
+
+    <div id="mappa" class="mappa"></div>
+
+    <div class="zone-speciali">
+      <div class="corsia-titolo">Posizioni Fuori Corsia / Testate</div>
+      <div id="contenitoreSpeciali"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "supermercato_posizioni_v1";
+
+    const strutturaCorsie = [
+      { id: "C01", nome: "Corsia 1 — Latticini e Freschi", moduli: 4 },
+      { id: "C02", nome: "Corsia 2 — Pasta, Riso e Conserve", moduli: 4 },
+      { id: "C03", nome: "Corsia 3 — Bevande e Colazione", moduli: 4 }
+    ];
+
+    const zoneSpecialiPredefinite = ["INGRESSO-01", "INGRESSO-02", "CASSE-01", "FILA-02"];
+
+    function caricaArchivio() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function parseCodicePosizione(codPos) {
+      if (!codPos) return null;
+      const parti = codPos.trim().toUpperCase().split("-");
+      if (parti.length === 4 && parti[0] === "POS") {
+        return {
+          tipo: "standard",
+          corsia: parti[1],
+          lato: parti[2],
+          modulo: parti[3],
+          raw: codPos.trim().toUpperCase()
+        };
+      }
+      return {
+        tipo: "speciale",
+        raw: codPos.trim().toUpperCase()
+      };
+    }
+
+    function renderMappa(posizioniAttive = []) {
+      const mappaEl = document.getElementById("mappa");
+      mappaEl.innerHTML = "";
+
+      const posizioniParsed = posizioniAttive.map(parseCodicePosizione).filter(Boolean);
+      const corsieCoinvolte = new Set(
+        posizioniParsed.filter(p => p.tipo === "standard").map(p => p.corsia)
+      );
+      const codiciRawAttivi = new Set(posizioniParsed.map(p => p.raw));
+
+      strutturaCorsie.forEach(corsia => {
+        const isCorsiaAttiva = corsieCoinvolte.has(corsia.id);
+        const corsiaDiv = document.createElement("div");
+        corsiaDiv.className = "corsia" + (isCorsiaAttiva ? " evidenziata" : "");
+
+        const titolo = document.createElement("div");
+        titolo.className = "corsia-titolo";
+        titolo.textContent = corsia.nome;
+        corsiaDiv.appendChild(titolo);
+
+        const latiDiv = document.createElement("div");
+        latiDiv.className = "lati";
+
+        ["SX", "DX"].forEach(lato => {
+          const latoBox = document.createElement("div");
+          latoBox.className = "lato-box";
+
+          const latoLabel = document.createElement("div");
+          latoLabel.className = "lato-label";
+          latoLabel.textContent = lato === "SX" ? "Lato Sinistro" : "Lato Destro";
+          latoBox.appendChild(latoLabel);
+
+          const moduliDiv = document.createElement("div");
+          moduliDiv.className = "moduli";
+
+          for (let i = 1; i <= corsia.moduli; i++) {
+            const modCode = "M" + String(i).padStart(2, "0");
+            const fullCode = `POS-${corsia.id}-${lato}-${modCode}`;
+            const isModuloAttivo = codiciRawAttivi.has(fullCode);
+
+            const modDiv = document.createElement("div");
+            modDiv.className = "modulo" + (isModuloAttivo ? " attivo" : "");
+            modDiv.textContent = `M${i}`;
+            modDiv.title = fullCode;
+            moduliDiv.appendChild(modDiv);
+          }
+
+          latoBox.appendChild(moduliDiv);
+          latiDiv.appendChild(latoBox);
+        });
+
+        corsiaDiv.appendChild(latiDiv);
+        mappaEl.appendChild(corsiaDiv);
+      });
+
+      renderZoneSpeciali(codiciRawAttivi);
+    }
+
+    function renderZoneSpeciali(codiciAttivi = new Set()) {
+      const cont = document.getElementById("contenitoreSpeciali");
+      cont.innerHTML = "";
+
+      const setTutte = new Set([...zoneSpecialiPredefinite, ...codiciAttivi]);
+      setTutte.forEach(cod => {
+        if (cod.startsWith("POS-")) return;
+        const isAttiva = codiciAttivi.has(cod);
+        const chip = document.createElement("span");
+        chip.className = "zona-chip" + (isAttiva ? " attiva" : "");
+        chip.textContent = cod;
+        cont.appendChild(chip);
+      });
+    }
+
+    function cercaProdotto() {
+      const q = document.getElementById("inputRicerca").value.trim().toLowerCase();
+      const box = document.getElementById("risultatoRicerca");
+      const archivio = caricaArchivio();
+
+      if (!q) {
+        box.innerHTML = "Digita un codice per cercare.";
+        renderMappa([]);
+        return;
+      }
+
+      const articoloTrovatoKey = Object.keys(archivio).find(k => k.toLowerCase() === q);
+
+      if (!articoloTrovatoKey) {
+        box.innerHTML = `Nessun risultato per <strong>${q}</strong>.`;
+        renderMappa([]);
+        return;
+      }
+
+      const info = archivio[articoloTrovatoKey];
+      const posizioni = info.posizioni || [];
+
+      box.innerHTML = `Codice: <strong><code>${articoloTrovatoKey}</code></strong><br>Posizione: <strong>${posizioni.join(", ")}</strong>`;
+      renderMappa(posizioni);
+    }
+
+    document.getElementById("inputRicerca").addEventListener("keydown", e => {
+      if (e.key === "Enter") cercaProdotto();
+    });
+
+    renderMappa([]);
+  </script>
+</body>
+</html>
