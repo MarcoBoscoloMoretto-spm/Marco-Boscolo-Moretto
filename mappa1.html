@@ -60,7 +60,6 @@
     }
     input:focus { background: #fff; border-color: var(--primary); }
 
-    /* Menu suggerimenti stile Google */
     .suggestions-box {
       display: none;
       position: absolute;
@@ -118,6 +117,13 @@
       background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
     }
 
+    .sync-status {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
     .map-container {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -168,6 +174,7 @@
       <div id="risultatoRicerca" class="result-box">
         Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.
       </div>
+      <div id="syncStatus" class="sync-status">Archivio locale attivo</div>
     </div>
 
     <div class="map-container">
@@ -256,6 +263,9 @@
     const STORAGE_KEY = "supermercato_posizioni_v1";
     const CATALOG_KEY = "supermercato_catalogo_v1";
 
+    // Imposta qui l'URL del tuo file/endpoint JSON centrale sincronizzato (es. "./archivio-boscolo.json")
+    const REMOTE_DATA_URL = "./archivio-boscolo.json";
+
     const CATALOGO_DEFAULT = {
       "8001111111111": "Formaggio Emmental",
       "8002222222222": "Pasta di Semola",
@@ -270,10 +280,49 @@
       "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
     };
 
+    let archivioRemoto = null;
+    let catalogoRemoto = null;
     let suggerimentiCorrenti = [];
     let indiceSelezionato = -1;
 
+    async function sincronizzaArchivioRemoto() {
+      const statusEl = document.getElementById("syncStatus");
+      if (!REMOTE_DATA_URL) {
+        statusEl.textContent = "Archivio locale attivo";
+        return;
+      }
+
+      try {
+        const sep = REMOTE_DATA_URL.includes("?") ? "&" : "?";
+        const resp = await fetch(`${REMOTE_DATA_URL}${sep}t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+
+        // Supporta sia un oggetto { codice: { nome, posizioni } } sia { posizioni: {...}, catalogo: {...} }
+        if (data && typeof data === "object") {
+          if (data.posizioni && typeof data.posizioni === "object") {
+            archivioRemoto = data.posizioni;
+            catalogoRemoto = data.catalogo || {};
+          } else {
+            archivioRemoto = data;
+            catalogoRemoto = {};
+            Object.keys(data).forEach(cod => {
+              if (data[cod] && data[cod].nome) {
+                catalogoRemoto[cod] = data[cod].nome;
+              }
+            });
+          }
+          statusEl.textContent = "Sincronizzato con archivio centrale";
+        }
+      } catch (e) {
+        statusEl.textContent = "Uso copia locale / dati predefiniti";
+      }
+    }
+
     function caricaArchivio() {
+      if (archivioRemoto && Object.keys(archivioRemoto).length > 0) {
+        return archivioRemoto;
+      }
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
@@ -282,11 +331,12 @@
     }
 
     function caricaCatalogo() {
+      let locale = {};
       try {
         const raw = localStorage.getItem(CATALOG_KEY);
-        if (raw) return { ...CATALOGO_DEFAULT, ...JSON.parse(raw) };
+        if (raw) locale = JSON.parse(raw);
       } catch (e) {}
-      return { ...CATALOGO_DEFAULT };
+      return { ...CATALOGO_DEFAULT, ...locale, ...(catalogoRemoto || {}) };
     }
 
     function getProdottiDisponibili() {
@@ -403,12 +453,10 @@
         return;
       }
 
-      // 1) Corrispondenza esatta per codice o nome
       let trovato = disponibili.find(
         p => p.codice.toLowerCase() === q || p.nome.toLowerCase() === q
       );
 
-      // 2) Altrimenti prima corrispondenza parziale sul nome o codice
       if (!trovato) {
         trovato = disponibili.find(
           p => p.nome.toLowerCase().includes(q) || p.codice.toLowerCase().includes(q)
@@ -457,6 +505,8 @@
         chiudiSuggerimenti();
       }
     });
+
+    sincronizzaArchivioRemoto();
   </script>
 </body>
 </html>
