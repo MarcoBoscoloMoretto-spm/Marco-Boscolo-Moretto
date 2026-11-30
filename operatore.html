@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operatore — Gestione Posizioni</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f4f6f9; color: #0f172a; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .sub { margin: 0 0 20px; color: #475569; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    .hint { font-size: 0.85rem; color: #64748b; margin: 0 0 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 8px; margin-bottom: 4px; }
+    input {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.95rem;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    button.secondary { background: #0f766e; color: #fff; border-color: #0f766e; }
+    button.danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .status {
+      margin-bottom: 16px; padding: 10px 14px; border-radius: 8px;
+      background: #e0f2fe; border: 1px solid #7dd3fc; font-size: 0.92rem;
+    }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+    th { background: #f8fafc; font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; background: #e2e8f0; color: #334155;
+    }
+    .badge.multi { background: #fef3c7; color: #92400e; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Parte Operatore — Scansione e Posizioni</h1>
+    <p class="sub">
+      La scansione sovrascrive la posizione del prodotto; l'inserimento manuale da sito permette più posizioni per lo stesso articolo.
+    </p>
+
+    <div id="stato" class="status">Pronto. I dati vengono salvati in locale e puoi esportarli/importarli su file.</div>
+
+    <div class="grid">
+      <!-- 1. SCANSIONE: SOVRASCRIVE -->
+      <section class="card">
+        <h2>1. Scansione (Sovrascrive posizione)</h2>
+        <p class="hint">
+          Scansiona o inserisci <strong>codice articolo</strong> e <strong>codice posizione</strong>. Se il prodotto è già presente, sostituisce la posizione.
+        </p>
+        <label for="scanArticolo">Codice articolo (es. EAN)</label>
+        <input id="scanArticolo" type="text" placeholder="Es. 8001111111111" autocomplete="off" />
+
+        <label for="scanPosizione">Codice posizione</label>
+        <input id="scanPosizione" type="text" placeholder="Es. POS-C01-SX-M02" autocomplete="off" />
+
+        <div class="row">
+          <button class="primary" onclick="gestisciScansione()">Salva / Sovrascrivi</button>
+        </div>
+      </section>
+
+      <!-- 2. INSERIMENTO DA SITO: CONSENTE PIU' POSIZIONI -->
+      <section class="card">
+        <h2>2. Inserimento da sito (Anche duplici)</h2>
+        <p class="hint">
+          Aggiunge una posizione per l'articolo (es. Ingresso + Fila 2) mantenendo eventuali altre posizioni già associate.
+        </p>
+        <label for="manArticolo">Codice articolo</label>
+        <input id="manArticolo" type="text" placeholder="Es. 8001111111111" />
+
+        <label for="manPosizione">Codice posizione (es. INGRESSO-01 o POS-C02-DX-M03)</label>
+        <input id="manPosizione" type="text" placeholder="Es. INGRESSO-01" />
+
+        <div class="row">
+          <button class="secondary" onclick="aggiungiPosizioneManuale()">Aggiungi posizione</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- GESTIONE FILE -->
+    <section class="card" style="margin-bottom: 18px;">
+      <h2>Salvataggio e caricamento file</h2>
+      <p class="hint">
+        Esporta i dati su un file JSON o CSV oppure importa un file salvato in precedenza.
+      </p>
+      <div class="row">
+        <button onclick="esportaJSON()">Scarica file JSON</button>
+        <button onclick="esportaCSV()">Scarica file CSV</button>
+        <button onclick="document.getElementById('fileInput').click()">Carica file JSON/CSV</button>
+        <input id="fileInput" type="file" accept=".json,.csv" style="display:none" onchange="importaFile(event)" />
+        <button class="danger" onclick="resetDati()">Svuota dati di prova</button>
+      </div>
+    </section>
+
+    <!-- TABELLA RISULTATI -->
+    <table>
+      <thead>
+        <tr>
+          <th>Codice Articolo</th>
+          <th>Posizioni associate</th>
+          <th>Origine / Stato</th>
+          <th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody id="corpoTabella"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "supermercato_posizioni_v1";
+
+    // Struttura: { [codiceArticolo]: { posizioni: ["POS-C01-SX-M02"], origine: "scansione" | "manuale" } }
+    let archivio = caricaArchivio();
+
+    function caricaArchivio() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        "8001111111111": { posizioni: ["POS-C01-SX-M02"], origine: "scansione" },
+        "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
+      };
+    }
+
+    function salvaArchivio() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(archivio));
+      renderTabella();
+    }
+
+    function impostaStato(testo, errore = false) {
+      const el = document.getElementById("stato");
+      el.textContent = testo;
+      el.style.background = errore ? "#fee2e2" : "#e0f2fe";
+      el.style.borderColor = errore ? "#fca5a5" : "#7dd3fc";
+    }
+
+    // 1. Scansione: sovrascrive la posizione del prodotto (nessun secondo record)
+    function gestisciScansione() {
+      const art = document.getElementById("scanArticolo").value.trim();
+      const pos = document.getElementById("scanPosizione").value.trim().toUpperCase();
+
+      if (!art || !pos) {
+        impostaStato("Inserisci sia il codice articolo sia il codice posizione per la scansione.", true);
+        return;
+      }
+
+      archivio[art] = {
+        posizioni: [pos],
+        origine: "scansione"
+      };
+
+      salvaArchivio();
+      impostaStato(`Scansione salvata: articolo ${art} ora è in ${pos} (posizione precedente sovrascritta).`);
+
+      document.getElementById("scanArticolo").value = "";
+      document.getElementById("scanPosizione").value = "";
+      document.getElementById("scanArticolo").focus();
+    }
+
+    // 2. Inserimento manuale da sito: consente più posizioni per lo stesso articolo
+    function aggiungiPosizioneManuale() {
+      const art = document.getElementById("manArticolo").value.trim();
+      const pos = document.getElementById("manPosizione").value.trim().toUpperCase();
+
+      if (!art || !pos) {
+        impostaStato("Inserisci sia il codice articolo sia il codice posizione per l'inserimento manuale.", true);
+        return;
+      }
+
+      if (!archivio[art]) {
+        archivio[art] = { posizioni: [pos], origine: "manuale" };
+      } else {
+        if (!archivio[art].posizioni.includes(pos)) {
+          archivio[art].posizioni.push(pos);
+        }
+        archivio[art].origine = "manuale";
+      }
+
+      salvaArchivio();
+      impostaStato(`Aggiunta posizione ${pos} all'articolo ${art} (totale posizioni: ${archivio[art].posizioni.join(", ")}).`);
+
+      document.getElementById("manPosizione").value = "";
+      document.getElementById("manPosizione").focus();
+    }
+
+    function rimuoviArticolo(art) {
+      delete archivio[art];
+      salvaArchivio();
+      impostaStato(`Rimosso l'articolo ${art}.`);
+    }
+
+    function resetDati() {
+      archivio = {};
+      salvaArchivio();
+      impostaStato("Dati azzerati.");
+    }
+
+    function esportaJSON() {
+      const blob = new Blob([JSON.stringify(archivio, null, 2)], { type: "application/json" });
+      scaricaBlob(blob, "posizioni-prodotti.json");
+      impostaStato("File JSON scaricato.");
+    }
+
+    function esportaCSV() {
+      const righe = ["codice_articolo,posizioni,origine"];
+      for (const [art, info] of Object.entries(archivio)) {
+        const posUnite = info.posizioni.join(" | ");
+        righe.push(`"${art}","${posUnite}","${info.origine}"`);
+      }
+      const blob = new Blob([righe.join("\n")], { type: "text/csv;charset=utf-8;" });
+      scaricaBlob(blob, "posizioni-prodotti.csv");
+      impostaStato("File CSV scaricato.");
+    }
+
+    function scaricaBlob(blob, nomeFile) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeFile;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importaFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const contenuto = e.target.result;
+          if (file.name.endsWith(".json")) {
+            const parsed = JSON.parse(contenuto);
+            if (typeof parsed === "object" && parsed !== null) {
+              archivio = parsed;
+              salvaArchivio();
+              impostaStato(`Importato file JSON: ${file.name}`);
+            }
+          } else if (file.name.endsWith(".csv")) {
+            const righe = contenuto.split(/\r?\n/).filter(Boolean);
+            const nuovo = {};
+            for (let i = 1; i < righe.length; i++) {
+              const match = righe[i].match(/^"([^"]*)","([^"]*)","([^"]*)"$/);
+              if (match) {
+                const [, art, posStr, orig] = match;
+                nuovo[art] = {
+                  posizioni: posStr.split("|").map(s => s.trim()).filter(Boolean),
+                  origine: orig || "manuale"
+                };
+              }
+            }
+            archivio = nuovo;
+            salvaArchivio();
+            impostaStato(`Importato file CSV: ${file.name}`);
+          }
+        } catch (err) {
+          impostaStato("Errore nella lettura del file.", true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function renderTabella() {
+      const tbody = document.getElementById("corpoTabella");
+      tbody.innerHTML = "";
+      const entries = Object.entries(archivio);
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b;">Nessun articolo presente in tabella.</td></tr>`;
+        return;
+      }
+
+      for (const [art, info] of entries) {
+        const isMulti = info.posizioni.length > 1;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong><code>${art}</code></strong></td>
+          <td>${info.posizioni.map(p => `<code>${p}</code>`).join(", ")}</td>
+          <td><span class="badge ${isMulti ? "multi" : ""}">${isMulti ? "Posizioni multiple" : info.origine}</span></td>
+          <td><button class="danger" onclick="rimuoviArticolo('${art.replace(/'/g, "\\'")}')">Elimina</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("scanPosizione").addEventListener("keydown", e => {
+      if (e.key === "Enter") gestisciScansione();
+    });
+
+    renderTabella();
+  </script>
+</body>
+</html>
