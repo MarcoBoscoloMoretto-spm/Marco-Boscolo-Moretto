@@ -6,14 +6,16 @@
   <title>Supermercato Boscolo — Mappa del Punto Vendita</title>
   <style>
     :root {
-      --primary: #1d4ed8;
+      --primary: #2563eb;
       --bg: #f8fafc;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
-      --highlight-corsia: rgba(96, 165, 250, 0.45);
-      --highlight-modulo: #1d4ed8;
+      --corsia-chiara: #93c5fd;
+      --modulo-scuro: #1d4ed8;
+      --speciale-bg: #fef3c7;
+      --speciale-bordo: #f59e0b;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -24,13 +26,12 @@
     h1 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #1e293b; }
     .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
 
-    /* Box ricerca compatto ed elegante */
     .search-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 14px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
       position: sticky;
       top: 8px;
       z-index: 100;
@@ -39,110 +40,240 @@
 
     .search-row { display: flex; gap: 8px; }
     input {
-      flex: 1; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.95rem; outline: none; background: #f1f5f9;
+      flex: 1; padding: 10px 14px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 1rem; outline: none; background: #f1f5f9;
     }
     input:focus { background: #fff; border-color: var(--primary); }
     button.btn-cerca {
-      padding: 10px 16px; background: var(--primary); color: #fff;
+      padding: 10px 18px; background: var(--primary); color: #fff;
       border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
     }
 
     .result-box {
-      margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
       background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
     }
 
-    /* Contenitore Planimetria Grafica */
+    /* SVG container */
     .map-container {
-      position: relative;
-      width: 100%;
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 14px;
-      overflow: hidden;
+      padding: 10px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      text-align: center;
     }
 
-    /* Immagine della planimetria stilizzata del supermercato */
-    .map-img {
-      width: 100%;
-      height: auto;
-      display: block;
-      opacity: 0.95;
-    }
+    svg { width: 100%; height: auto; max-height: 550px; }
 
-    /* Overlay per gli elementi evidenziati */
-    .map-overlay {
-      position: absolute;
-      top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none;
-    }
+    /* Stili elementi mappa SVG */
+    .wall { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 2; }
+    .dept-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+    .dept-label { font-size: 11px; font-weight: 700; fill: #64748b; text-anchor: middle; }
+    
+    .corsia-bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s, stroke 0.3s; }
+    .corsia-bg.attiva { fill: var(--corsia-chiara); stroke: #2563eb; stroke-width: 2; }
+    
+    .modulo-box { fill: #e2e8f0; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s; }
+    .modulo-box.attivo { fill: var(--modulo-scuro) !important; stroke: #1e40af; stroke-width: 2; }
+    
+    .speciale-box.attivo { fill: var(--speciale-bg) !important; stroke: var(--speciale-bordo) !important; stroke-width: 2; }
 
-    /* Zone evidenziate sulla planimetria (percentuali relative alla mappa) */
-    .zone-marker {
-      position: absolute;
-      border-radius: 4px;
-      transition: all 0.3s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      font-weight: 800;
-      color: transparent;
-    }
-
-    .zone-marker.corsia-active {
-      background: var(--highlight-corsia);
-      border: 2px solid #2563eb;
-    }
-
-    .zone-marker.modulo-active {
-      background: var(--highlight-modulo);
-      color: #ffffff;
-      border: 2px solid #1e40af;
-      box-shadow: 0 0 10px rgba(29, 78, 216, 0.8);
-    }
+    .text-mod { font-size: 8px; font-weight: 700; fill: #475569; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .modulo-box.attivo + .text-mod { fill: #ffffff; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header-bar">
       <h1>Supermercato Boscolo</h1>
-      <p class="sub">Trova subito i prodotti nel punto vendita</p>
+      <p class="sub">Planimetria interattiva punto vendita</p>
     </div>
 
-    <!-- Box ricerca lato cliente -->
+    <!-- Box ricerca -->
     <div class="search-card">
       <div class="search-row">
-        <input id="inputRicerca" type="text" placeholder="Scansiona o scrivi EAN (es. 8001111111111)" />
+        <input id="inputRicerca" type="text" placeholder="Digita codice EAN (es. 8001111111111)" />
         <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
       </div>
       <div id="risultatoRicerca" class="result-box">
-        Inserisci un codice articolo per visualizzarlo sulla planimetria.
+        Inserisci un codice per evidenziare la posizione sulla planimetria.
       </div>
     </div>
 
-    <!-- Mappa con planimetria visiva -->
+    <!-- Mappa Vettoriale SVG Integrata -->
     <div class="map-container">
-      <img src="https://lh3.googleusercontent.com/d/1S_Y1Z-m_xJ-J_Z3Z3Z3" class="map-img" alt="Planimetria Supermercato Boscolo" id="mapImage" onerror="fallbackMappaGrafica(this)" />
-      <div class="map-overlay" id="mapOverlay"></div>
+      <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+        <!-- Mura Esterne -->
+        <rect x="10" y="10" width="780" height="480" rx="10" class="wall" />
+
+        <!-- Reparti Perimetrali (Zone Speciali) -->
+        <!-- BAKERY / PANETTERIA -->
+        <g id="BAKERY" class="dept-group">
+          <rect x="30" y="30" width="120" height="70" rx="6" class="dept-box speciale-box" />
+          <text x="90" y="65" class="dept-label">PANETTERIA</text>
+        </g>
+
+        <!-- PRODUCE / FRUTTA E VERDURA -->
+        <g id="INGRESSO-01" class="dept-group">
+          <rect x="30" y="120" width="120" height="180" rx="6" class="dept-box speciale-box" opacity="0.9" />
+          <text x="90" y="210" class="dept-label">ORTOFRUTTA</text>
+        </g>
+
+        <!-- DELI & MEAT / GASTRONOMIA -->
+        <g id="DELI" class="dept-group">
+          <rect x="180" y="30" width="220" height="50" rx="6" class="dept-box speciale-box" />
+          <text x="290" y="60" class="dept-label">GASTRONOMIA / CARNE</text>
+        </g>
+
+        <!-- CHILLED / FRIGHI A MURO -->
+        <g id="CHILLED" class="dept-group">
+          <rect x="420" y="30" width="200" height="50" rx="6" class="dept-box speciale-box" />
+          <text x="520" y="60" class="dept-label">FRIGHI A MURO</text>
+        </g>
+
+        <!-- FROZEN / SURGELATI -->
+        <g id="FROZEN" class="dept-group">
+          <rect x="640" y="30" width="130" height="160" rx="6" class="dept-box speciale-box" />
+          <text x="705" y="110" class="dept-label">SURGELATI</text>
+        </g>
+
+        <!-- AREA CASSE -->
+        <g id="CASSE-01" class="dept-group">
+          <rect x="250" y="410" width="350" height="60" rx="6" class="dept-box speciale-box" />
+          <text x="425" y="445" class="dept-label">BARRIERA CASSE / USCITA</text>
+        </g>
+
+        <!-- CORSIE CENTRALI -->
+        <!-- CORSIA 1 -->
+        <g id="C01_GROUP">
+          <rect id="C01" x="200" y="120" width="100" height="250" rx="6" class="corsia-bg" />
+          <text x="250" y="110" class="dept-label">CORSIA 1</text>
+          
+          <!-- Lato SX -->
+          <rect id="POS-C01-SX-M01" x="210" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="162" class="text-mod">M01</text>
+          <rect id="POS-C01-SX-M02" x="210" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="217" class="text-mod">M02</text>
+          <rect id="POS-C01-SX-M03" x="210" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="272" class="text-mod">M03</text>
+          <rect id="POS-C01-SX-M04" x="210" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="327" class="text-mod">M04</text>
+
+          <!-- Lato DX -->
+          <rect id="POS-C01-DX-M01" x="255" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="162" class="text-mod">M01</text>
+          <rect id="POS-C01-DX-M02" x="255" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="217" class="text-mod">M02</text>
+          <rect id="POS-C01-DX-M03" x="255" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="272" class="text-mod">M03</text>
+          <rect id="POS-C01-DX-M04" x="255" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="327" class="text-mod">M04</text>
+        </g>
+
+        <!-- CORSIA 2 -->
+        <g id="C02_GROUP">
+          <rect id="C02" x="350" y="120" width="100" height="250" rx="6" class="corsia-bg" />
+          <text x="400" y="110" class="dept-label">CORSIA 2</text>
+          
+          <!-- Lato SX -->
+          <rect id="POS-C02-SX-M01" x="360" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="162" class="text-mod">M01</text>
+          <rect id="POS-C02-SX-M02" x="360" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="217" class="text-mod">M02</text>
+          <rect id="POS-C02-SX-M03" x="360" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="272" class="text-mod">M03</text>
+          <rect id="POS-C02-SX-M04" x="360" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="327" class="text-mod">M04</text>
+
+          <!-- Lato DX -->
+          <rect id="POS-C02-DX-M01" x="405" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="162" class="text-mod">M01</text>
+          <rect id="POS-C02-DX-M02" x="405" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="217" class="text-mod">M02</text>
+          <rect id="POS-C02-DX-M03" x="405" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="272" class="text-mod">M03</text>
+          <rect id="POS-C02-DX-M04" x="405" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="327" class="text-mod">M04</text>
+        </g>
+
+        <!-- CORSIA 3 -->
+        <g id="C03_GROUP">
+          <rect id="C03" x="500" y="120" width="100" height="250" rx="6" class="corsia-bg" />
+          <text x="550" y="110" class="dept-label">CORSIA 3</text>
+
+          <!-- Lato SX -->
+          <rect id="POS-C03-SX-M01" x="510" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="162" class="text-mod">M01</text>
+          <rect id="POS-C03-SX-M02" x="510" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="217" class="text-mod">M02</text>
+          <rect id="POS-C03-SX-M03" x="510" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="272" class="text-mod">M03</text>
+          <rect id="POS-C03-SX-M04" x="510" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="327" class="text-mod">M04</text>
+
+          <!-- Lato DX -->
+          <rect id="POS-C03-DX-M01" x="555" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="162" class="text-mod">M01</text>
+          <rect id="POS-C03-DX-M02" x="555" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="217" class="text-mod">M02</text>
+          <rect id="POS-C03-DX-M03" x="555" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="272" class="text-mod">M03</text>
+          <rect id="POS-C03-DX-M04" x="555" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="327" class="text-mod">M04</text>
+        </g>
+      </svg>
     </div>
   </div>
 
   <script>
     const STORAGE_KEY = "supermercato_posizioni_v1";
 
-    // Mappatura delle coordinate percentuali (X, Y, Larghezza, Altezza) sulla planimetria
-    const mappaCoordinate = {
-      // Corsie Centrali
-      "C01": { x: 38, y: 30, w: 4, h: 42 },
-      "POS-C01-SX-M01": { x: 38.5, y: 31, w: 1.5, h: 4 },
-      "POS-C01-SX-M02": { x: 38.5, y: 36, w: 1.5, h: 4 },
-      "POS-C01-DX-M01": { x: 40.5, y: 31, w: 1.5, h: 4 },
+    function caricaArchivio() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        "8001111111111": { posizioni: ["POS-C01-SX-M02"], origine: "scansione" },
+        "8002222222222": { posizioni: ["POS-C02-DX-M03"], origine: "scansione" },
+        "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
+      };
+    }
 
-      "C02": { x: 45, y: 30, w: 4, h: 42 },
-      "POS-C02-SX-M01": { x: 45.5, y: 31, w: 1.5, h: 4 },
-      "POS-C02-DX-M03": { x: 47.5, y: 41, w: 1.5, h: 4 },
+    function resetEvidenziazioni() {
+      document.querySelectorAll(".corsia-bg").forEach(el => el.classList.remove("attiva"));
+      document.querySelectorAll(".modulo-box").forEach(el => el.classList.remove("attivo"));
+      document.querySelectorAll(".speciale-box").forEach(el => el.classList.remove("attivo"));
+    }
 
-      "C03": { x: 52, y: 30, w
+    function evidenziaPosizioni(posizioni) {
+      resetEvidenziazioni();
+
+      posizioni.forEach(pos => {
+        const cod = pos.trim().toUpperCase();
+
+        // Evidenzia Corsia generale (tonalità chiara)
+        if (cod.startsWith("POS-")) {
+          const parti = cod.split("-");
+          const corsiaId = parti[1];
+          const elCorsia = document.getElementById(corsiaId);
+          if (elCorsia) elCorsia.classList.add("attiva");
+        }
+
+        // Evidenzia Modulo esatto (blu scuro) o Zona speciale
+        const elModulo = document.getElementById(cod);
+        if (elModulo) {
+          elModulo.classList.add("attivo");
+        }
+      });
+    }
+
+    function cercaProdotto() {
+      const q = document.getElementById("inputRicerca").value.trim().toLowerCase();
+      const box = document.getElementById("risultatoRicerca");
+      const archivio = caricaArchivio();
+
+      if (!q) {
+        box.innerHTML = "Digita un codice per cercare.";
+        resetEvidenziazioni();
+        return;
+      }
+
+      const articoloKey = Object.keys(archivio).find(k => k.toLowerCase() === q);
+
+      if (!articoloKey) {
+        box.innerHTML = `Nessun risultato trovato nel sistema per <strong>${q}</strong>.`;
+        resetEvidenziazioni();
+        return;
+      }
+
+      const info = archivio[articoloKey];
+      const posizioni = info.posizioni || [];
+
+      box.innerHTML = `Articolo: <strong><code>${articoloKey}</code></strong> — Posizione/i: <strong>${posizioni.join(", ")}</strong>`;
+      evidenziaPosizioni(posizioni);
+    }
+
+    document.getElementById("inputRicerca").addEventListener("keydown", e => {
+      if (e.key === "Enter") cercaProdotto();
+    });
+  </script>
+</body>
+</html>
