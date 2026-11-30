@@ -54,7 +54,6 @@
       background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
     }
 
-    /* SVG container */
     .map-container {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -66,17 +65,16 @@
 
     svg { width: 100%; height: auto; max-height: 550px; }
 
-    /* Stili elementi mappa SVG */
     .wall { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 2; }
     .dept-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
     .dept-label { font-size: 11px; font-weight: 700; fill: #64748b; text-anchor: middle; }
-    
+
     .corsia-bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s, stroke 0.3s; }
     .corsia-bg.attiva { fill: var(--corsia-chiara); stroke: #2563eb; stroke-width: 2; }
-    
+
     .modulo-box { fill: #e2e8f0; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s; }
     .modulo-box.attivo { fill: var(--modulo-scuro) !important; stroke: #1e40af; stroke-width: 2; }
-    
+
     .speciale-box.attivo { fill: var(--speciale-bg) !important; stroke: var(--speciale-bordo) !important; stroke-width: 2; }
 
     .text-mod { font-size: 8px; font-weight: 700; fill: #475569; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -90,109 +88,89 @@
       <p class="sub">Planimetria interattiva punto vendita</p>
     </div>
 
-    <!-- Box ricerca -->
     <div class="search-card">
       <div class="search-row">
-        <input id="inputRicerca" type="text" placeholder="Digita codice EAN (es. 8001111111111)" />
+        <input id="inputRicerca" type="text" placeholder="Cerca per nome (es. Emmental) o codice EAN" />
         <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
       </div>
       <div id="risultatoRicerca" class="result-box">
-        Inserisci un codice per evidenziare la posizione sulla planimetria.
+        Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.
       </div>
     </div>
 
-    <!-- Mappa Vettoriale SVG Integrata -->
     <div class="map-container">
       <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
-        <!-- Mura Esterne -->
         <rect x="10" y="10" width="780" height="480" rx="10" class="wall" />
 
-        <!-- Reparti Perimetrali (Zone Speciali) -->
-        <!-- BAKERY / PANETTERIA -->
         <g id="BAKERY" class="dept-group">
           <rect x="30" y="30" width="120" height="70" rx="6" class="dept-box speciale-box" />
           <text x="90" y="65" class="dept-label">PANETTERIA</text>
         </g>
 
-        <!-- PRODUCE / FRUTTA E VERDURA -->
         <g id="INGRESSO-01" class="dept-group">
           <rect x="30" y="120" width="120" height="180" rx="6" class="dept-box speciale-box" opacity="0.9" />
           <text x="90" y="210" class="dept-label">ORTOFRUTTA</text>
         </g>
 
-        <!-- DELI & MEAT / GASTRONOMIA -->
         <g id="DELI" class="dept-group">
           <rect x="180" y="30" width="220" height="50" rx="6" class="dept-box speciale-box" />
           <text x="290" y="60" class="dept-label">GASTRONOMIA / CARNE</text>
         </g>
 
-        <!-- CHILLED / FRIGHI A MURO -->
         <g id="CHILLED" class="dept-group">
           <rect x="420" y="30" width="200" height="50" rx="6" class="dept-box speciale-box" />
           <text x="520" y="60" class="dept-label">FRIGHI A MURO</text>
         </g>
 
-        <!-- FROZEN / SURGELATI -->
         <g id="FROZEN" class="dept-group">
           <rect x="640" y="30" width="130" height="160" rx="6" class="dept-box speciale-box" />
           <text x="705" y="110" class="dept-label">SURGELATI</text>
         </g>
 
-        <!-- AREA CASSE -->
         <g id="CASSE-01" class="dept-group">
           <rect x="250" y="410" width="350" height="60" rx="6" class="dept-box speciale-box" />
           <text x="425" y="445" class="dept-label">BARRIERA CASSE / USCITA</text>
         </g>
 
-        <!-- CORSIE CENTRALI -->
-        <!-- CORSIA 1 -->
         <g id="C01_GROUP">
           <rect id="C01" x="200" y="120" width="100" height="250" rx="6" class="corsia-bg" />
           <text x="250" y="110" class="dept-label">CORSIA 1</text>
-          
-          <!-- Lato SX -->
+
           <rect id="POS-C01-SX-M01" x="210" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="162" class="text-mod">M01</text>
           <rect id="POS-C01-SX-M02" x="210" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="217" class="text-mod">M02</text>
           <rect id="POS-C01-SX-M03" x="210" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="272" class="text-mod">M03</text>
           <rect id="POS-C01-SX-M04" x="210" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="327" class="text-mod">M04</text>
 
-          <!-- Lato DX -->
           <rect id="POS-C01-DX-M01" x="255" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="162" class="text-mod">M01</text>
           <rect id="POS-C01-DX-M02" x="255" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="217" class="text-mod">M02</text>
           <rect id="POS-C01-DX-M03" x="255" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="272" class="text-mod">M03</text>
           <rect id="POS-C01-DX-M04" x="255" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="327" class="text-mod">M04</text>
         </g>
 
-        <!-- CORSIA 2 -->
         <g id="C02_GROUP">
           <rect id="C02" x="350" y="120" width="100" height="250" rx="6" class="corsia-bg" />
           <text x="400" y="110" class="dept-label">CORSIA 2</text>
-          
-          <!-- Lato SX -->
+
           <rect id="POS-C02-SX-M01" x="360" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="162" class="text-mod">M01</text>
           <rect id="POS-C02-SX-M02" x="360" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="217" class="text-mod">M02</text>
           <rect id="POS-C02-SX-M03" x="360" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="272" class="text-mod">M03</text>
           <rect id="POS-C02-SX-M04" x="360" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="327" class="text-mod">M04</text>
 
-          <!-- Lato DX -->
           <rect id="POS-C02-DX-M01" x="405" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="162" class="text-mod">M01</text>
           <rect id="POS-C02-DX-M02" x="405" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="217" class="text-mod">M02</text>
           <rect id="POS-C02-DX-M03" x="405" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="272" class="text-mod">M03</text>
           <rect id="POS-C02-DX-M04" x="405" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="327" class="text-mod">M04</text>
         </g>
 
-        <!-- CORSIA 3 -->
         <g id="C03_GROUP">
           <rect id="C03" x="500" y="120" width="100" height="250" rx="6" class="corsia-bg" />
           <text x="550" y="110" class="dept-label">CORSIA 3</text>
 
-          <!-- Lato SX -->
           <rect id="POS-C03-SX-M01" x="510" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="162" class="text-mod">M01</text>
           <rect id="POS-C03-SX-M02" x="510" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="217" class="text-mod">M02</text>
           <rect id="POS-C03-SX-M03" x="510" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="272" class="text-mod">M03</text>
           <rect id="POS-C03-SX-M04" x="510" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="327" class="text-mod">M04</text>
 
-          <!-- Lato DX -->
           <rect id="POS-C03-DX-M01" x="555" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="162" class="text-mod">M01</text>
           <rect id="POS-C03-DX-M02" x="555" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="217" class="text-mod">M02</text>
           <rect id="POS-C03-DX-M03" x="555" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="272" class="text-mod">M03</text>
@@ -204,17 +182,36 @@
 
   <script>
     const STORAGE_KEY = "supermercato_posizioni_v1";
+    const CATALOG_KEY = "supermercato_catalogo_v1";
+
+    const CATALOGO_DEFAULT = {
+      "8001111111111": "Formaggio Emmental",
+      "8002222222222": "Pasta di Semola",
+      "8003333333333": "Acqua Naturale Promo",
+      "8004444444444": "Latte Fresco Intero",
+      "8005555555555": "Biscotti Colazione"
+    };
+
+    const POSIZIONI_DEFAULT = {
+      "8001111111111": { posizioni: ["POS-C01-SX-M02"], origine: "scansione" },
+      "8002222222222": { posizioni: ["POS-C02-DX-M03"], origine: "scansione" },
+      "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
+    };
 
     function caricaArchivio() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return {
-        "8001111111111": { posizioni: ["POS-C01-SX-M02"], origine: "scansione" },
-        "8002222222222": { posizioni: ["POS-C02-DX-M03"], origine: "scansione" },
-        "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
-      };
+      return POSIZIONI_DEFAULT;
+    }
+
+    function caricaCatalogo() {
+      try {
+        const raw = localStorage.getItem(CATALOG_KEY);
+        if (raw) return { ...CATALOGO_DEFAULT, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...CATALOGO_DEFAULT };
     }
 
     function resetEvidenziazioni() {
@@ -229,7 +226,6 @@
       posizioni.forEach(pos => {
         const cod = pos.trim().toUpperCase();
 
-        // Evidenzia Corsia generale (tonalità chiara)
         if (cod.startsWith("POS-")) {
           const parti = cod.split("-");
           const corsiaId = parti[1];
@@ -237,7 +233,6 @@
           if (elCorsia) elCorsia.classList.add("attiva");
         }
 
-        // Evidenzia Modulo esatto (blu scuro) o Zona speciale
         const elModulo = document.getElementById(cod);
         if (elModulo) {
           elModulo.classList.add("attivo");
@@ -249,25 +244,34 @@
       const q = document.getElementById("inputRicerca").value.trim().toLowerCase();
       const box = document.getElementById("risultatoRicerca");
       const archivio = caricaArchivio();
+      const catalogo = caricaCatalogo();
 
       if (!q) {
-        box.innerHTML = "Digita un codice per cercare.";
+        box.innerHTML = "Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.";
         resetEvidenziazioni();
         return;
       }
 
-      const articoloKey = Object.keys(archivio).find(k => k.toLowerCase() === q);
+      // 1) Cerca per codice articolo esatto
+      let codiceTrovato = Object.keys(archivio).find(k => k.toLowerCase() === q);
 
-      if (!articoloKey) {
-        box.innerHTML = `Nessun risultato trovato nel sistema per <strong>${q}</strong>.`;
+      // 2) Se non trovato per codice, cerca per nome prodotto nel catalogo
+      if (!codiceTrovato) {
+        codiceTrovato = Object.keys(catalogo).find(cod =>
+          (catalogo[cod] || "").toLowerCase().includes(q) && archivio[cod]
+        );
+      }
+
+      if (!codiceTrovato) {
+        box.innerHTML = `Nessun risultato trovato per <strong>${q}</strong>.`;
         resetEvidenziazioni();
         return;
       }
 
-      const info = archivio[articoloKey];
-      const posizioni = info.posizioni || [];
+      const nomeProdotto = catalogo[codiceTrovato] || "Prodotto senza nome";
+      const posizioni = archivio[codiceTrovato]?.posizioni || [];
 
-      box.innerHTML = `Articolo: <strong><code>${articoloKey}</code></strong> — Posizione/i: <strong>${posizioni.join(", ")}</strong>`;
+      box.innerHTML = `<strong>${nomeProdotto}</strong> (<code>${codiceTrovato}</code>) — Posizione/i: <strong>${posizioni.join(", ")}</strong>`;
       evidenziaPosizioni(posizioni);
     }
 
