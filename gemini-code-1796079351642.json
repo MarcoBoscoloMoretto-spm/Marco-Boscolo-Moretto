@@ -1,0 +1,172 @@
+{
+  "8001111111111": {
+    "nome": "Formaggio Emmental 200g",
+    "posizioni": ["POS-C01-SX-M02"],
+    "origine": "scansione"
+  },
+  "8001111112222": {
+    "nome": "Mozzarella di Bufala 250g",
+    "posizioni": ["POS-C01-SX-M01"],
+    "origine": "scansione"
+  },
+  "8001111113333": {
+    "nome": "Yogurt Naturale 2x125g",
+    "posizioni": ["POS-C01-SX-M03"],
+    "origine": "scansione"
+  },
+  "8001111114444": {
+    "nome": "Burro Panetto 250g",
+    "posizioni": ["POS-C01-SX-M04"],
+    "origine": "scansione"
+  },
+  "8001111115555": {
+    "nome": "Parmigiano Reggiano 30 mesi 250g",
+    "posizioni": ["POS-C01-DX-M01"],
+    "origine": "scansione"
+  },
+  "8001111116666": {
+    "nome": "Ricotta Fresca 250g",
+    "posizioni": ["POS-C01-DX-M02"],
+    "origine": "scansione"
+  },
+  "8001111117777": {
+    "nome": "Gorgonzola DOP 150g",
+    "posizioni": ["POS-C01-DX-M03"],
+    "origine": "scansione"
+  },
+  "8001111118888": {
+    "nome": "Mascarpone 500g",
+    "posizioni": ["POS-C01-DX-M04"],
+    "origine": "scansione"
+  },
+  "8002222222222": {
+    "nome": "Pasta Penne Rigate 500g",
+    "posizioni": ["POS-C02-DX-M03"],
+    "origine": "scansione"
+  },
+  "8002222221111": {
+    "nome": "Spaghetti No 5 1kg",
+    "posizioni": ["POS-C02-SX-M01"],
+    "origine": "scansione"
+  },
+  "8002222223333": {
+    "nome": "Fusilli Integrali 500g",
+    "posizioni": ["POS-C02-SX-M02"],
+    "origine": "scansione"
+  },
+  "8002222224444": {
+    "nome": "Farina Tipo 00 1kg",
+    "posizioni": ["POS-C02-SX-M03"],
+    "origine": "scansione"
+  },
+  "8002222225555": {
+    "nome": "Zucchero Erodoto 1kg",
+    "posizioni": ["POS-C02-SX-M04"],
+    "origine": "scansione"
+  },
+  "8002222226666": {
+    "nome": "Polpa di Pomodoro 3x400g",
+    "posizioni": ["POS-C02-DX-M01"],
+    "origine": "scansione"
+  },
+  "8002222227777": {
+    "nome": "Legumi Ceci In Scatola 400g",
+    "posizioni": ["POS-C02-DX-M02"],
+    "origine": "scansione"
+  },
+  "8002222228888": {
+    "nome": "Pesto alla Genovese 190g",
+    "posizioni": ["POS-C02-DX-M04"],
+    "origine": "scansione"
+  },
+  "8003333333333": {
+    "nome": "Acqua Naturale Promo 6x1.5L",
+    "posizioni": ["INGRESSO-01", "POS-C03-DX-M03"],
+    "origine": "posizioni multiple"
+  },
+  "8003333331111": {
+    "nome": "Acqua Frizzante 6x1.5L",
+    "posizioni": ["POS-C03-SX-M01"],
+    "origine": "scansione"
+  },
+  "8003333332222": {
+    "nome": "Caffè Macinato Espresso 250g",
+    "posizioni": ["POS-C03-SX-M02"],
+    "origine": "scansione"
+  },
+  "8003333334444": {
+    "nome": "Tè Nero Classico 20 filtri",
+    "posizioni": ["POS-C03-SX-M03"],
+    "origine": "scansione"
+  },
+  "8003333335555": {
+    "nome": "Biscotti Frollini con Gocce di Cioccolato",
+    "posizioni": ["POS-C03-SX-M04"],
+    "origine": "scansione"
+  },
+  "8003333336666": {
+    "nome": "Succo di Arancia 100% 1L",
+    "posizioni": ["POS-C03-DX-M01"],
+    "origine": "scansione"
+  },
+  "8003333337777": {
+    "nome": "Bibita Gassata Cola 1.5L",
+    "posizioni": ["POS-C03-DX-M02"],
+    "origine": "scansione"
+  },
+  "8003333338888": {
+    "nome": "Birra Bionda 66cl",
+    "posizioni": ["POS-C03-DX-M04"],
+    "origine": "scansione"
+  },
+  "8009999999999": {
+    "nome": "Pane Casereccio di Grano Duro",
+    "posizioni": ["BAKERY"],
+    "origine": "manuale"
+  },
+  "8009999991111": {
+    "nome": "Focaccia ligure all'Olio",
+    "posizioni": ["BAKERY"],
+    "origine": "manuale"
+  },
+  "8010101010101": {
+    "nome": "Mele Golden Biologiche",
+    "posizioni": ["INGRESSO-01"],
+    "origine": "manuale"
+  },
+  "8010101012222": {
+    "nome": "Banane Chiquita",
+    "posizioni": ["INGRESSO-01"],
+    "origine": "manuale"
+  },
+  "8010101013333": {
+    "nome": "Prosciutto Crudo di Parma 100g",
+    "posizioni": ["DELI"],
+    "origine": "manuale"
+  },
+  "8010101014444": {
+    "nome": "Salame Milano Affettato 100g",
+    "posizioni": ["DELI"],
+    "origine": "manuale"
+  },
+  "8010101015555": {
+    "nome": "Latte Fresco Alta Qualità 1L",
+    "posizioni": ["CHILLED"],
+    "origine": "manuale"
+  },
+  "8010101016666": {
+    "nome": "Pizza Margherita Surgelata 350g",
+    "posizioni": ["FROZEN"],
+    "origine": "manuale"
+  },
+  "8010101017777": {
+    "nome": "Gelato Vaschetta Crema e Cioccolato 500g",
+    "posizioni": ["FROZEN"],
+    "origine": "manuale"
+  },
+  "8010101018888": {
+    "nome": "Chewing Gum Menta Barriera Casse",
+    "posizioni": ["CASSE-01"],
+    "origine": "manuale"
+  }
+}
