@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mappa Punto Vendita — Ricerca Prodotto</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --corsia-chiara: #dbeafe;
+      --corsia-bordo: #3b82f6;
+      --modulo-scuro: #1d4ed8;
+      --modulo-testo: #ffffff;
+      --speciale-bg: #fef3c7;
+      --speciale-bordo: #f59e0b;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 500px; margin: 0 auto; } /* Ottimizzato per larghezza smartphone */
+
+    .header-bar {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+    /* Box di ricerca sticky/in evidenza */
+    .search-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      position: sticky;
+      top: 8px;
+      z-index: 100;
+      margin-bottom: 16px;
+    }
+
+    .search-row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+      background: #f1f5f9;
+    }
+    input:focus
