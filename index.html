@@ -211,9 +211,13 @@
           <text x="90" y="210" class="dept-label">ORTOFRUTTA</text>
         </g>
 
-        <g id="DELI" class="dept-group">
-          <rect x="180" y="30" width="220" height="50" rx="6" class="dept-box speciale-box" />
-          <text x="290" y="60" class="dept-label">GASTRONOMIA / CARNE</text>
+        <g id="B01_GROUP">
+          <rect id="B01" x="180" y="30" width="220" height="50" rx="6" class="corsia-bg" />
+          <text x="290" y="45" class="dept-label">BANCO B01 (GASTRONOMIA / CARNE)</text>
+          <rect id="POS-B01-SX-M01" x="190" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="212" y="63" class="text-mod">SX-M01</text>
+          <rect id="POS-B01-SX-M02" x="240" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="262" y="63" class="text-mod">SX-M02</text>
+          <rect id="POS-B01-DX-M01" x="295" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="317" y="63" class="text-mod">DX-M01</text>
+          <rect id="POS-B01-DX-M02" x="345" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="367" y="63" class="text-mod">DX-M02</text>
         </g>
 
         <g id="CHILLED" class="dept-group">
@@ -274,6 +278,15 @@
           <rect id="POS-C03-DX-M02" x="555" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="217" class="text-mod">M02</text>
           <rect id="POS-C03-DX-M03" x="555" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="272" class="text-mod">M03</text>
           <rect id="POS-C03-DX-M04" x="555" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="327" class="text-mod">M04</text>
+        </g>
+
+        <g id="I01_GROUP">
+          <rect id="I01" x="640" y="220" width="130" height="150" rx="6" class="corsia-bg" />
+          <text x="705" y="210" class="dept-label">ISOLA I01</text>
+          <rect id="POS-I01-SX-M01" x="650" y="235" width="50" height="55" rx="4" class="modulo-box" /><text x="675" y="262" class="text-mod">SX-M01</text>
+          <rect id="POS-I01-DX-M01" x="710" y="235" width="50" height="55" rx="4" class="modulo-box" /><text x="735" y="262" class="text-mod">DX-M01</text>
+          <rect id="POS-I01-SX-M02" x="650" y="300" width="50" height="55" rx="4" class="modulo-box" /><text x="675" y="327" class="text-mod">SX-M02</text>
+          <rect id="POS-I01-DX-M02" x="710" y="300" width="50" height="55" rx="4" class="modulo-box" /><text x="735" y="327" class="text-mod">DX-M02</text>
         </g>
       </svg>
     </div>
@@ -443,11 +456,17 @@
       posizioni.forEach(pos => {
         const cod = pos.trim().toUpperCase();
 
+        // Supporta prefisso POS- con zona C (Corsia), I (Isola) o B (Banco), es. POS-C02-SX-M02, POS-I01-DX-M01, POS-B01-SX-M01
         if (cod.startsWith("POS-")) {
           const parti = cod.split("-");
-          const corsiaId = parti[1];
-          const elCorsia = document.getElementById(corsiaId);
-          if (elCorsia) elCorsia.classList.add("attiva");
+          const zonaId = parti[1]; // es. C02, I01, B01
+          if (zonaId && /^[CIB]\d+$/i.test(zonaId)) {
+            const elZona = document.getElementById(zonaId);
+            if (elZona) elZona.classList.add("attiva");
+          }
+        } else if (/^[CIB]\d+$/i.test(cod)) {
+          const elZonaDiretta = document.getElementById(cod);
+          if (elZonaDiretta) elZonaDiretta.classList.add("attiva");
         }
 
         const elModulo = document.getElementById(cod);
