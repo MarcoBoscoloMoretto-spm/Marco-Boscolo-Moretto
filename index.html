@@ -32,8 +32,11 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
-      --corsia-chiara: rgba(59, 130, 246, 0.45); /* Evidenziazione Zona (Chiara) */
-      --modulo-scuro: rgba(29, 78, 216, 0.85);   /* Evidenziazione Modulo (Scura) */
+      --zona-gialla-chiara: rgba(250, 204, 21, 0.35);
+      --zona-gialla-bordo: #eab308;
+      --modulo-giallo-scuro: rgba(234, 179, 8, 0.75);
+      --pallino-giallo: #facc15;
+      --pallino-bordo: #ffffff;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -77,7 +80,7 @@
       align-items: center; gap: 10px; border-bottom: 1px solid #f1f5f9; font-size: 0.92rem;
     }
     .suggestion-item:last-child { border-bottom: none; }
-    .suggestion-item:hover, .suggestion-item.selected { background: #eff6ff; color: #1e40af; }
+    .suggestion-item:hover, .suggestion-item.selected { background: #fefce8; color: #854d0e; }
 
     .suggestion-code {
       font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -89,8 +92,8 @@
     }
 
     .result-box {
-      margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #eff6ff;
-      border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fefce8;
+      border: 1px solid #fde047; font-size: 0.88rem; color: #713f12;
     }
 
     .sync-status { margin-top: 6px; font-size: 0.76rem; color: var(--muted); text-align: right; }
@@ -100,14 +103,48 @@
       padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); text-align: center;
     }
 
-    svg { width: 100%; height: auto; max-height: 600px; border-radius: 8px; }
+    svg { width: 100%; height: auto; max-height: 640px; border-radius: 8px; display: block; margin: 0 auto; }
 
-    /* Stili per la doppia evidenziazione sulla mappa muta */
-    .corsia-overlay { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.3s; }
-    .corsia-overlay.attiva { fill: var(--corsia-chiara) !important; stroke: #2563eb !important; }
+    /* Evidenziazione gialla precisa */
+    .corsia-overlay {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 2;
+      transition: fill 0.25s ease, stroke 0.25s ease;
+    }
+    .corsia-overlay.attiva {
+      fill: var(--zona-gialla-chiara) !important;
+      stroke: var(--zona-gialla-bordo) !important;
+    }
 
-    .modulo-overlay { fill: transparent; stroke: transparent; stroke-width: 1.5; transition: all 0.3s; }
-    .modulo-overlay.attivo { fill: var(--modulo-scuro) !important; stroke: #1e40af !important; }
+    .modulo-overlay {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 1.5;
+      transition: fill 0.25s ease, stroke 0.25s ease;
+    }
+    .modulo-overlay.attivo {
+      fill: var(--modulo-giallo-scuro) !important;
+      stroke: #ca8a04 !important;
+    }
+
+    .pallino-overlay {
+      opacity: 0;
+      fill: var(--pallino-giallo);
+      stroke: var(--pallino-bordo);
+      stroke-width: 2.5;
+      transition: opacity 0.25s ease;
+      filter: drop-shadow(0 0 4px rgba(202, 138, 4, 0.9));
+    }
+    .pallino-overlay.attivo {
+      opacity: 1;
+      animation: pulsaPallino 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulsaPallino {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
   </style>
 </head>
 <body>
@@ -136,87 +173,87 @@
         <!-- IMMAGINE DI SFONDO MUTA (supermercatoprova.jpeg) -->
         <image href="supermercatoprova.jpeg" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" />
 
-        <!-- === OVERLAY INVISIBILI PER CORSIE E MODULI === -->
-
-        <!-- CORSIA 1 (In alto al centro) -->
+        <!-- CORSIA 1 (Gondola superiore orizzontale) -->
         <g id="C01_GROUP">
-          <rect id="C01" x="270" y="150" width="340" height="70" class="corsia-overlay" />
-          <!-- Moduli DX (1-7) -->
-          <rect id="POS-C01-DX-M01" x="200" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M02" x="260" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M03" x="320" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M04" x="380" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M05" x="440" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M06" x="500" y="110" width="50" height="30" class="modulo-overlay" />
-          <rect id="POS-C01-DX-M07" x="560" y="110" width="50" height="30" class="modulo-overlay" />
-          <!-- Moduli SX (1-7) -->
-          <rect id="POS-C01-SX-M01" x="270" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M02" x="320" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M03" x="370" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M04" x="420" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M05" x="470" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M06" x="520" y="160" width="45" height="25" class="modulo-overlay" />
-          <rect id="POS-C01-SX-M07" x="570" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="C01" x="267" y="164" width="342" height="53" rx="3" class="corsia-overlay" />
+          <rect id="POS-C01-SX-M01" x="267" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M02" x="315" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M03" x="363" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M04" x="411" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M05" x="459" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M06" x="507" y="164" width="48" height="26" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M07" x="555" y="164" width="42" height="26" class="modulo-overlay" />
+
+          <circle id="PALLINO-POS-C01-SX-M01" cx="291" cy="177" r="7" style="transform-origin: 291px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M02" cx="339" cy="177" r="7" style="transform-origin: 339px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M03" cx="387" cy="177" r="7" style="transform-origin: 387px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M04" cx="435" cy="177" r="7" style="transform-origin: 435px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M05" cx="483" cy="177" r="7" style="transform-origin: 483px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M06" cx="531" cy="177" r="7" style="transform-origin: 531px 177px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C01-SX-M07" cx="576" cy="177" r="7" style="transform-origin: 576px 177px;" class="pallino-overlay" />
         </g>
 
-        <!-- CORSIA 2 -->
+        <!-- CORSIA 2 (Gondola orizzontale sottostante) -->
         <g id="C02_GROUP">
-          <rect id="C02" x="260" y="195" width="350" height="120" class="corsia-overlay" />
-          <rect id="POS-C02-DX-M01" x="280" y="200" width="40" height="25" class="modulo-overlay" />
-          <rect id="POS-C02-DX-M02" x="325" y="200" width="40" height="25" class="modulo-overlay" />
-          <rect id="POS-C02-DX-M03" x="370" y="200" width="40" height="25" class="modulo-overlay" />
-          <rect id="POS-C02-SX-M01" x="265" y="270" width="60" height="25" class="modulo-overlay" />
-          <rect id="POS-C02-SX-M02" x="330" y="270" width="60" height="25" class="modulo-overlay" />
+          <rect id="C02" x="259" y="268" width="251" height="53" rx="3" class="corsia-overlay" />
+          <rect id="POS-C02-DX-M01" x="291" y="268" width="44" height="26" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M02" x="335" y="268" width="44" height="26" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M03" x="379" y="268" width="44" height="26" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M04" x="423" y="268" width="44" height="26" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M05" x="467" y="268" width="28" height="26" class="modulo-overlay" />
+
+          <circle id="PALLINO-POS-C02-DX-M01" cx="313" cy="281" r="7" style="transform-origin: 313px 281px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C02-DX-M02" cx="357" cy="281" r="7" style="transform-origin: 357px 281px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C02-DX-M03" cx="401" cy="281" r="7" style="transform-origin: 401px 281px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C02-DX-M04" cx="445" cy="281" r="7" style="transform-origin: 445px 281px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C02-DX-M05" cx="481" cy="281" r="7" style="transform-origin: 481px 281px;" class="pallino-overlay" />
         </g>
 
-        <!-- CORSIE VERTIICALI (C3, C4, C5 in basso a sinistra) -->
+        <!-- CORSIA 3 (Verticale destra tra le due verticali) -->
         <g id="C03_GROUP">
-          <rect id="C03" x="245" y="400" width="50" height="350" class="corsia-overlay" />
-          <rect id="POS-C03-SX-M01" x="270" y="410" width="22" height="40" class="modulo-overlay" />
-          <rect id="POS-C03-SX-M02" x="270" y="455" width="22" height="40" class="modulo-overlay" />
-          <rect id="POS-C03-SX-M03" x="270" y="500" width="22" height="40" class="modulo-overlay" />
+          <rect id="C03" x="243" y="408" width="52" height="346" rx="3" class="corsia-overlay" />
+          <rect id="POS-C03-SX-M01" x="269" y="408" width="26" height="50" class="modulo-overlay" />
+          <rect id="POS-C03-SX-M02" x="269" y="458" width="26" height="50" class="modulo-overlay" />
+          <rect id="POS-C03-SX-M03" x="269" y="508" width="26" height="50" class="modulo-overlay" />
+
+          <circle id="PALLINO-POS-C03-SX-M01" cx="282" cy="433" r="7" style="transform-origin: 282px 433px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C03-SX-M02" cx="282" cy="483" r="7" style="transform-origin: 282px 483px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C03-SX-M03" cx="282" cy="533" r="7" style="transform-origin: 282px 533px;" class="pallino-overlay" />
         </g>
 
+        <!-- CORSIA 4 (Verticale centrale) -->
         <g id="C04_GROUP">
-          <rect id="C04" x="140" y="400" width="100" height="350" class="corsia-overlay" />
-          <rect id="POS-C04-DX-M01" x="145" y="410" width="22" height="40" class="modulo-overlay" />
-          <rect id="POS-C04-SX-M01" x="215" y="410" width="22" height="40" class="modulo-overlay" />
+          <rect id="C04" x="142" y="393" width="53" height="361" rx="3" class="corsia-overlay" />
+          <rect id="POS-C04-DX-M01" x="142" y="393" width="26" height="52" class="modulo-overlay" />
+          <rect id="POS-C04-SX-M01" x="169" y="393" width="26" height="52" class="modulo-overlay" />
+
+          <circle id="PALLINO-POS-C04-DX-M01" cx="155" cy="419" r="7" style="transform-origin: 155px 419px;" class="pallino-overlay" />
+          <circle id="PALLINO-POS-C04-SX-M01" cx="182" cy="419" r="7" style="transform-origin: 182px 419px;" class="pallino-overlay" />
         </g>
 
-        <g id="C05_GROUP">
-          <rect id="C05" x="40" y="400" width="95" height="350" class="corsia-overlay" />
-          <rect id="POS-C05-SX-M01" x="45" y="440" width="22" height="40" class="modulo-overlay" />
-          <rect id="POS-C05-DX-M01" x="115" y="440" width="22" height="40" class="modulo-overlay" />
-        </g>
-
-        <!-- ISOLE (I01, I03, I04, I05) -->
+        <!-- ISOLE -->
         <g id="I01_GROUP">
-          <rect id="I01" x="665" y="160" width="105" height="65" class="corsia-overlay" />
-          <rect id="POS-I01-SX-M01" x="670" y="165" width="95" height="55" class="modulo-overlay" />
-        </g>
-
-        <g id="I05_GROUP">
-          <rect id="I05" x="350" y="470" width="150" height="120" class="corsia-overlay" />
-          <rect id="POS-I05-SX-M01" x="360" y="475" width="40" height="30" class="modulo-overlay" />
+          <rect id="I01" x="668" y="162" width="96" height="55" rx="4" class="corsia-overlay" />
+          <rect id="POS-I01-SX-M01" x="668" y="162" width="96" height="55" rx="4" class="modulo-overlay" />
+          <circle id="PALLINO-POS-I01-SX-M01" cx="716" cy="190" r="8" style="transform-origin: 716px 190px;" class="pallino-overlay" />
         </g>
 
         <g id="I04_GROUP">
-          <rect id="I04" x="375" y="675" width="130" height="75" class="corsia-overlay" />
-          <rect id="POS-I04-SX-M01" x="380" y="680" width="120" height="65" class="modulo-overlay" />
+          <rect id="I04" x="376" y="677" width="135" height="73" rx="4" class="corsia-overlay" />
+          <rect id="POS-I04-SX-M01" x="376" y="677" width="135" height="73" rx="4" class="modulo-overlay" />
+          <circle id="PALLINO-POS-I04-SX-M01" cx="443" cy="713" r="8" style="transform-origin: 443px 713px;" class="pallino-overlay" />
         </g>
 
         <g id="I03_GROUP">
-          <rect id="I03" x="640" y="765" width="205" height="70" class="corsia-overlay" />
-          <rect id="POS-I03-SX-M01" x="645" y="770" width="90" height="60" class="modulo-overlay" />
+          <rect id="I03" x="639" y="768" width="196" height="65" rx="4" class="corsia-overlay" />
+          <rect id="POS-I03-SX-M01" x="639" y="768" width="98" height="65" rx="4" class="modulo-overlay" />
+          <circle id="PALLINO-POS-I03-SX-M01" cx="688" cy="800" r="8" style="transform-origin: 688px 800px;" class="pallino-overlay" />
         </g>
       </svg>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "supermercato_posizioni_v1";
-    const CATALOG_KEY = "supermercato_catalogo_v1";
-
     const CATALOGO_DEFAULT = {
       "8001111111111": "Formaggio Emmental",
       "8002222222222": "Pasta di Semola",
@@ -243,7 +280,7 @@
         archivioFirebase = (val && typeof val === "object") ? val : {};
         statusEl.textContent = "Sincronizzato in tempo reale con Firebase";
         if (ultimoCodiceCercato) cercaProdotto(ultimoCodiceCercato);
-      }, (err) => {
+      }, () => {
         statusEl.textContent = "Uso dati locali";
       });
 
@@ -313,6 +350,7 @@
     function resetEvidenziazioni() {
       document.querySelectorAll(".corsia-overlay").forEach(el => el.classList.remove("attiva"));
       document.querySelectorAll(".modulo-overlay").forEach(el => el.classList.remove("attivo"));
+      document.querySelectorAll(".pallino-overlay").forEach(el => el.classList.remove("attivo"));
     }
 
     function evidenziaPosizioni(posizioni) {
@@ -332,6 +370,9 @@
 
         const elModulo = document.getElementById(cod);
         if (elModulo) elModulo.classList.add("attivo");
+
+        const elPallino = document.getElementById(`PALLINO-${cod}`);
+        if (elPallino) elPallino.classList.add("attivo");
       });
     }
 
@@ -374,5 +415,4 @@
     avviaSincronizzazioneFirebase();
   </script>
 </body>
-</html>
 </html>
