@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <!-- Strumenti Firebase per collegare la pagina al database -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyCyAIzUYWAa0G92Mc44k4wdZX5rg4xr85M",
+    authDomain: "supermercatiboscolo.firebaseapp.com",
+    databaseURL: "https://supermercatiboscolo-default-rtdb.firebaseio.com",
+    projectId: "supermercatiboscolo",
+    storageBucket: "supermercatiboscolo.firebasestorage.app",
+    messagingSenderId: "85400302419",
+    appId: "1:85400302419:web:32c49bbe1d0af61cd2e7a6"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.database();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Operatore — Supermercato Boscolo</title>
