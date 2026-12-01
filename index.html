@@ -2,24 +2,25 @@
 <html lang="it">
 <head>
   <!-- Strumenti Firebase per collegare la pagina al database -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyCyAIzUYWAa0G92Mc44k4wdZX5rg4xr85M",
-    authDomain: "supermercatiboscolo.firebaseapp.com",
-    databaseURL: "https://supermercatiboscolo-default-rtdb.firebaseio.com",
-    projectId: "supermercatiboscolo",
-    storageBucket: "supermercatiboscolo.firebasestorage.app",
-    messagingSenderId: "85400302419",
-    appId: "1:85400302419:web:32c49bbe1d0af61cd2e7a6"
-  };
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCyAIzUYWAa0G92Mc44k4wdZX5rg4xr85M",
+      authDomain: "supermercatiboscolo.firebaseapp.com",
+      databaseURL: "https://supermercatiboscolo-default-rtdb.firebaseio.com",
+      projectId: "supermercatiboscolo",
+      storageBucket: "supermercatiboscolo.firebasestorage.app",
+      messagingSenderId: "85400302419",
+      appId: "1:85400302419:web:32c49bbe1d0af61cd2e7a6"
+    };
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.database();
-</script>
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const rtdb = firebase.database();
+  </script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Supermercato Boscolo — Mappa del Punto Vendita</title>
@@ -193,7 +194,7 @@
       <div id="risultatoRicerca" class="result-box">
         Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.
       </div>
-      <div id="syncStatus" class="sync-status">Archivio locale attivo</div>
+      <div id="syncStatus" class="sync-status">Connessione a Firebase in corso...</div>
     </div>
 
     <div class="map-container">
@@ -282,9 +283,6 @@
     const STORAGE_KEY = "supermercato_posizioni_v1";
     const CATALOG_KEY = "supermercato_catalogo_v1";
 
-    // Imposta qui l'URL del tuo file/endpoint JSON centrale sincronizzato (es. "./archivio-boscolo.json")
-    const REMOTE_DATA_URL = "./archivio-boscolo.json";
-
     const CATALOGO_DEFAULT = {
       "8001111111111": "Formaggio Emmental",
       "8002222222222": "Pasta di Semola",
@@ -299,48 +297,47 @@
       "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
     };
 
-    let archivioRemoto = null;
-    let catalogoRemoto = null;
+    let archivioFirebase = null;
+    let catalogoFirebase = null;
     let suggerimentiCorrenti = [];
     let indiceSelezionato = -1;
+    let ultimoCodiceCercato = null;
 
-    async function sincronizzaArchivioRemoto() {
+    function avviaSincronizzazioneFirebase() {
       const statusEl = document.getElementById("syncStatus");
-      if (!REMOTE_DATA_URL) {
-        statusEl.textContent = "Archivio locale attivo";
-        return;
-      }
 
-      try {
-        const sep = REMOTE_DATA_URL.includes("?") ? "&" : "?";
-        const resp = await fetch(`${REMOTE_DATA_URL}${sep}t=${Date.now()}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const data = await resp.json();
-
-        // Supporta sia un oggetto { codice: { nome, posizioni } } sia { posizioni: {...}, catalogo: {...} }
-        if (data && typeof data === "object") {
-          if (data.posizioni && typeof data.posizioni === "object") {
-            archivioRemoto = data.posizioni;
-            catalogoRemoto = data.catalogo || {};
-          } else {
-            archivioRemoto = data;
-            catalogoRemoto = {};
-            Object.keys(data).forEach(cod => {
-              if (data[cod] && data[cod].nome) {
-                catalogoRemoto[cod] = data[cod].nome;
-              }
-            });
-          }
-          statusEl.textContent = "Sincronizzato con archivio centrale";
+      rtdb.ref("posizioni").on("value", (snapshot) => {
+        const val = snapshot.val();
+        if (val && typeof val === "object") {
+          archivioFirebase = val;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(val)); } catch (e) {}
+        } else {
+          archivioFirebase = {};
         }
-      } catch (e) {
+        statusEl.textContent = "Sincronizzato in tempo reale con Firebase";
+        if (ultimoCodiceCercato) {
+          cercaProdotto(ultimoCodiceCercato);
+        }
+      }, (err) => {
+        console.error(err);
         statusEl.textContent = "Uso copia locale / dati predefiniti";
-      }
+      });
+
+      rtdb.ref("catalogo").on("value", (snapshot) => {
+        const val = snapshot.val();
+        if (val && typeof val === "object") {
+          catalogoFirebase = val;
+          try { localStorage.setItem(CATALOG_KEY, JSON.stringify(val)); } catch (e) {}
+        }
+        if (ultimoCodiceCercato) {
+          cercaProdotto(ultimoCodiceCercato);
+        }
+      });
     }
 
     function caricaArchivio() {
-      if (archivioRemoto && Object.keys(archivioRemoto).length > 0) {
-        return archivioRemoto;
+      if (archivioFirebase && Object.keys(archivioFirebase).length > 0) {
+        return archivioFirebase;
       }
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -355,7 +352,7 @@
         const raw = localStorage.getItem(CATALOG_KEY);
         if (raw) locale = JSON.parse(raw);
       } catch (e) {}
-      return { ...CATALOGO_DEFAULT, ...locale, ...(catalogoRemoto || {}) };
+      return { ...CATALOGO_DEFAULT, ...locale, ...(catalogoFirebase || {}) };
     }
 
     function getProdottiDisponibili() {
@@ -426,7 +423,7 @@
       if (!scelto) return;
       document.getElementById("inputRicerca").value = scelto.nome;
       chiudiSuggerimenti();
-      cercaProdotto();
+      cercaProdotto(scelto.codice);
     }
 
     function chiudiSuggerimenti() {
@@ -460,13 +457,14 @@
       });
     }
 
-    function cercaProdotto() {
+    function cercaProdotto(codiceForzato = null) {
       chiudiSuggerimenti();
-      const q = document.getElementById("inputRicerca").value.trim().toLowerCase();
+      const q = (codiceForzato || document.getElementById("inputRicerca").value).trim().toLowerCase();
       const box = document.getElementById("risultatoRicerca");
       const disponibili = getProdottiDisponibili();
 
       if (!q) {
+        ultimoCodiceCercato = null;
         box.innerHTML = "Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.";
         resetEvidenziazioni();
         return;
@@ -488,6 +486,7 @@
         return;
       }
 
+      ultimoCodiceCercato = trovato.codice;
       box.innerHTML = `<strong>${trovato.nome}</strong> (<code>${trovato.codice}</code>) — Posizione/i: <strong>${trovato.posizioni.join(", ")}</strong>`;
       evidenziaPosizioni(trovato.posizioni);
     }
@@ -525,7 +524,7 @@
       }
     });
 
-    sincronizzaArchivioRemoto();
+    avviaSincronizzazioneFirebase();
   </script>
 </body>
 </html>
