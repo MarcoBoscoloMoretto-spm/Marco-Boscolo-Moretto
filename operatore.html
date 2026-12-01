@@ -2,24 +2,25 @@
 <html lang="it">
 <head>
   <!-- Strumenti Firebase per collegare la pagina al database -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyCyAIzUYWAa0G92Mc44k4wdZX5rg4xr85M",
-    authDomain: "supermercatiboscolo.firebaseapp.com",
-    databaseURL: "https://supermercatiboscolo-default-rtdb.firebaseio.com",
-    projectId: "supermercatiboscolo",
-    storageBucket: "supermercatiboscolo.firebasestorage.app",
-    messagingSenderId: "85400302419",
-    appId: "1:85400302419:web:32c49bbe1d0af61cd2e7a6"
-  };
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCyAIzUYWAa0G92Mc44k4wdZX5rg4xr85M",
+      authDomain: "supermercatiboscolo.firebaseapp.com",
+      databaseURL: "https://supermercatiboscolo-default-rtdb.firebaseio.com",
+      projectId: "supermercatiboscolo",
+      storageBucket: "supermercatiboscolo.firebasestorage.app",
+      messagingSenderId: "85400302419",
+      appId: "1:85400302419:web:32c49bbe1d0af61cd2e7a6"
+    };
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.database();
-</script>
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const rtdb = firebase.database();
+  </script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Operatore — Supermercato Boscolo</title>
@@ -117,9 +118,9 @@
 <body>
   <div class="wrap">
     <h1>Pannello Operatore — Supermercato Boscolo</h1>
-    <p class="sub">Gestisci posizioni a scaffale e conversione codice articolo ↔ nome prodotto</p>
+    <p class="sub">Gestisci posizioni a scaffale e conversione codice articolo ↔ nome prodotto (sincronizzato con Firebase)</p>
 
-    <div id="messaggio" class="banner">Pronto: inserisci o scansiona un codice per iniziare.</div>
+    <div id="messaggio" class="banner">Collegamento a Firebase in corso...</div>
 
     <div class="grid-2">
       <div class="card">
@@ -163,12 +164,12 @@
 
     <div class="card">
       <h2>Salvataggio e caricamento file</h2>
-      <p>Esporta o importa le posizioni in JSON/CSV.</p>
+      <p>Puoi anche esportare o importare un backup in JSON/CSV.</p>
       <div class="btn-row">
         <button class="btn-outline" onclick="esportaJSON()">Scarica file JSON</button>
         <button class="btn-outline" onclick="esportaCSV()">Scarica file CSV</button>
         <button class="btn-outline" onclick="document.getElementById('fileInput').click()">Carica file JSON/CSV</button>
-        <button class="btn-danger-soft" onclick="svuotaDati()">Svuota dati di prova</button>
+        <button class="btn-danger-soft" onclick="svuotaDati()">Svuota dati posizioni</button>
         <input id="fileInput" type="file" accept=".json,.csv" style="display:none" onchange="importaFile(event)" />
       </div>
     </div>
@@ -202,35 +203,60 @@
       "8005555555555": "Biscotti Colazione"
     };
 
+    let archivioCache = {};
+    let catalogoCache = { ...CATALOGO_DEFAULT };
+
     function setMsg(txt) {
       document.getElementById("messaggio").textContent = txt;
     }
 
     function caricaArchivio() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return {};
-    }
-
-    function salvaArchivio(dati) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dati));
-      renderTabella();
+      return archivioCache || {};
     }
 
     function caricaCatalogo() {
-      try {
-        const raw = localStorage.getItem(CATALOG_KEY);
-        if (raw) return { ...CATALOGO_DEFAULT, ...JSON.parse(raw) };
-      } catch (e) {}
-      return { ...CATALOGO_DEFAULT };
+      return { ...CATALOGO_DEFAULT, ...(catalogoCache || {}) };
+    }
+
+    function salvaArchivio(dati) {
+      archivioCache = dati || {};
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(archivioCache)); } catch (e) {}
+      rtdb.ref("posizioni").set(archivioCache).catch(err => {
+        console.error("Errore Firebase posizioni:", err);
+        setMsg("Attenzione: errore di salvataggio su Firebase.");
+      });
+      renderTabella();
     }
 
     function salvaCatalogo(cat) {
-      localStorage.setItem(CATALOG_KEY, JSON.stringify(cat));
+      catalogoCache = cat || {};
+      try { localStorage.setItem(CATALOG_KEY, JSON.stringify(catalogoCache)); } catch (e) {}
+      rtdb.ref("catalogo").set(catalogoCache).catch(err => {
+        console.error("Errore Firebase catalogo:", err);
+        setMsg("Attenzione: errore di salvataggio catalogo su Firebase.");
+      });
       renderTabella();
     }
+
+    // Ascolta in tempo reale le posizioni da Firebase
+    rtdb.ref("posizioni").on("value", (snapshot) => {
+      const val = snapshot.val();
+      archivioCache = val && typeof val === "object" ? val : {};
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(archivioCache)); } catch (e) {}
+      renderTabella();
+      setMsg("Connesso a Firebase in tempo reale: pronto per scansioni e modifiche.");
+    }, (err) => {
+      console.error(err);
+      setMsg("Errore di connessione a Firebase. Controlla le regole del database.");
+    });
+
+    // Ascolta in tempo reale il catalogo nomi prodotti da Firebase
+    rtdb.ref("catalogo").on("value", (snapshot) => {
+      const val = snapshot.val();
+      catalogoCache = val && typeof val === "object" ? val : {};
+      try { localStorage.setItem(CATALOG_KEY, JSON.stringify(catalogoCache)); } catch (e) {}
+      renderTabella();
+    });
 
     function nomeDaCodice(codice) {
       const cat = caricaCatalogo();
@@ -247,7 +273,7 @@
       const cat = caricaCatalogo();
       cat[cod] = nome;
       salvaCatalogo(cat);
-      setMsg(`Conversione salvata: ${cod} → "${nome}".`);
+      setMsg(`Conversione salvata su Firebase: ${cod} → "${nome}".`);
     }
 
     function salvaScansione() {
@@ -257,10 +283,10 @@
         setMsg("Compila sia il codice articolo sia il codice posizione.");
         return;
       }
-      const db = caricaArchivio();
-      db[cod] = { posizioni: [pos], origine: "scansione" };
-      salvaArchivio(db);
-      setMsg(`Scansione salvata: articolo ${cod} (${nomeDaCodice(cod)}) ora è in ${pos}.`);
+      const dati = { ...caricaArchivio() };
+      dati[cod] = { posizioni: [pos], origine: "scansione" };
+      salvaArchivio(dati);
+      setMsg(`Salvato su Firebase: articolo ${cod} (${nomeDaCodice(cod)}) ora è in ${pos}.`);
     }
 
     function aggiungiPosizione() {
@@ -270,25 +296,24 @@
         setMsg("Compila sia il codice articolo sia il codice posizione da aggiungere.");
         return;
       }
-      const db = caricaArchivio();
-      const attuale = db[cod]?.posizioni || [];
+      const dati = { ...caricaArchivio() };
+      const attuale = [...(dati[cod]?.posizioni || [])];
       if (!attuale.includes(pos)) attuale.push(pos);
-      db[cod] = { posizioni: attuale, origine: attuale.length > 1 ? "posizioni multiple" : "manuale" };
-      salvaArchivio(db);
-      setMsg(`Posizione ${pos} aggiunta ad articolo ${cod}.`);
+      dati[cod] = { posizioni: attuale, origine: attuale.length > 1 ? "posizioni multiple" : "manuale" };
+      salvaArchivio(dati);
+      setMsg(`Posizione ${pos} aggiunta ad articolo ${cod} su Firebase.`);
     }
 
     function eliminaArticolo(cod) {
-      const db = caricaArchivio();
-      delete db[cod];
-      salvaArchivio(db);
-      setMsg(`Articolo ${cod} rimosso.`);
+      const dati = { ...caricaArchivio() };
+      delete dati[cod];
+      salvaArchivio(dati);
+      setMsg(`Articolo ${cod} rimosso da Firebase.`);
     }
 
     function svuotaDati() {
-      localStorage.removeItem(STORAGE_KEY);
-      renderTabella();
-      setMsg("Posizioni svuotate.");
+      salvaArchivio({});
+      setMsg("Posizioni svuotate su Firebase.");
     }
 
     function esportaJSON() {
@@ -300,13 +325,13 @@
     }
 
     function esportaCSV() {
-      const db = caricaArchivio();
+      const dati = caricaArchivio();
       const cat = caricaCatalogo();
       const righe = ["codice_articolo,nome_prodotto,posizioni,origine"];
-      Object.keys(db).forEach(cod => {
+      Object.keys(dati).forEach(cod => {
         const nome = (cat[cod] || "").replace(/"/g, '""');
-        const pos = (db[cod].posizioni || []).join("|").replace(/"/g, '""');
-        const orig = (db[cod].origine || "").replace(/"/g, '""');
+        const pos = (dati[cod].posizioni || []).join("|").replace(/"/g, '""');
+        const orig = (dati[cod].origine || "").replace(/"/g, '""');
         righe.push(`"${cod}","${nome}","${pos}","${orig}"`);
       });
       const blob = new Blob([righe.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -325,10 +350,10 @@
           if (file.name.endsWith(".json")) {
             const parsed = JSON.parse(reader.result);
             salvaArchivio(parsed);
-            setMsg("File JSON importato correttamente.");
+            setMsg("File JSON importato e sincronizzato su Firebase.");
           } else {
             const lines = reader.result.split(/\r?\n/).filter(Boolean).slice(1);
-            const db = caricaArchivio();
+            const dati = { ...caricaArchivio() };
             const cat = caricaCatalogo();
             lines.forEach(line => {
               const parti = line.split(",").map(s => s.replace(/^"|"$/g, "").trim());
@@ -336,12 +361,12 @@
               if (cod) {
                 if (nome) cat[cod] = nome;
                 const posArr = (posStr || "").split("|").map(x => x.trim()).filter(Boolean);
-                db[cod] = { posizioni: posArr, origine: orig || "import" };
+                dati[cod] = { posizioni: posArr, origine: orig || "import" };
               }
             });
             salvaCatalogo(cat);
-            salvaArchivio(db);
-            setMsg("File CSV importato correttamente.");
+            salvaArchivio(dati);
+            setMsg("File CSV importato e sincronizzato su Firebase.");
           }
         } catch (err) {
           setMsg("Errore durante la lettura del file.");
@@ -352,10 +377,10 @@
     }
 
     function renderTabella() {
-      const db = caricaArchivio();
+      const dati = caricaArchivio();
       const tbody = document.getElementById("tabellaCorpo");
       tbody.innerHTML = "";
-      const keys = Object.keys(db);
+      const keys = Object.keys(dati);
 
       if (!keys.length) {
         tbody.innerHTML = `<tr><td colspan="5" style="color:#64748b;">Nessun articolo salvato al momento.</td></tr>`;
@@ -363,7 +388,7 @@
       }
 
       keys.forEach(cod => {
-        const item = db[cod];
+        const item = dati[cod] || {};
         const posArr = item.posizioni || [];
         const isMulti = posArr.length > 1;
         const tr = document.createElement("tr");
