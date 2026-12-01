@@ -34,6 +34,9 @@
       --primary: #2563eb;
       --success: #059669;
       --danger: #dc2626;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -51,6 +54,77 @@
       color: #1e40af;
       margin-bottom: 16px;
       font-size: 0.92rem;
+    }
+
+    .scanner-box {
+      background: var(--card);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+      margin-bottom: 16px;
+    }
+
+    .scanner-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .scanner-top h2 { margin: 0; font-size: 1.15rem; }
+
+    .scanner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .scanner-pill.paused {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .pending-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    .pending-box.active {
+      background: var(--warn-bg);
+      border-style: solid;
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .scanner-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .scanner-controls input[type="text"] {
+      width: 130px;
+      margin-bottom: 0;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
     }
 
     .grid-2 {
@@ -118,23 +192,48 @@
 <body>
   <div class="wrap">
     <h1>Pannello Operatore — Supermercato Boscolo</h1>
-    <p class="sub">Gestisci posizioni a scaffale e conversione codice articolo ↔ nome prodotto (sincronizzato con Firebase)</p>
+    <p class="sub">Scansione automatica senza cliccare caselle • Sincronizzato con Firebase</p>
 
     <div id="messaggio" class="banner">Collegamento a Firebase in corso...</div>
 
+    <div class="scanner-box">
+      <div class="scanner-top">
+        <h2>Modalità Scanner Automatica (Senza Schermo)</h2>
+        <span id="scannerStatoPill" class="scanner-pill">ASCOLTO ATTIVO</span>
+      </div>
+      <p style="margin:0 0 10px; color:#64748b; font-size:0.88rem;">
+        Spara prima il codice prodotto e poi il codice posizione: la pagina carica e salva tutto da sola. Se scansioni due prodotti di fila, il secondo sovrascrive il primo in attesa.
+      </p>
+      <div id="prodottoInAttesaBox" class="pending-box">
+        Nessun prodotto in attesa. Scansiona un <strong>codice prodotto</strong> per iniziare.
+      </div>
+      <div class="scanner-controls">
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:600; color:#0f172a;">
+          <input id="autoScannerAttivo" type="checkbox" checked onchange="aggiornaStatoScanner()" style="width:auto; margin:0;" />
+          Ascolta scanner automaticamente
+        </label>
+        <span>|</span>
+        <label for="prefissoPosizione" style="display:inline-flex; align-items:center; gap:6px; margin:0;">
+          Prefisso posizione:
+          <input id="prefissoPosizione" type="text" value="POS-" onchange="aggiornaStatoScanner()" />
+        </label>
+        <button type="button" class="btn-outline" onclick="annullaAttesa()">Annulla attesa</button>
+      </div>
+    </div>
+
     <div class="grid-2">
       <div class="card">
-        <h2>1. Scansione (Sovrascrive posizione)</h2>
-        <p>Se il prodotto è già presente, sostituisce la posizione precedente con quella nuova.</p>
+        <h2>1. Scansione / Sovrascrittura Rapida</h2>
+        <p>Sostituisce la posizione precedente con quella nuova (usata anche dallo scanner automatico).</p>
         <label for="scanCodice">Codice articolo (es. EAN)</label>
         <input id="scanCodice" type="text" placeholder="Es. 8001111111111" />
         <label for="scanPosizione">Codice posizione</label>
         <input id="scanPosizione" type="text" placeholder="Es. POS-C01-SX-M02" />
-        <button class="btn-primary" onclick="salvaScansione()">Salva / Sovrascrivi</button>
+        <button class="btn-primary" onclick="salvaScansioneManuale()">Salva / Sovrascrivi</button>
       </div>
 
       <div class="card">
-        <h2>2. Inserimento da sito (Anche duplici)</h2>
+        <h2>2. Inserimento Manuale (Anche duplici)</h2>
         <p>Aggiunge una posizione mantenendo eventuali altre posizioni già associate.</p>
         <label for="manCodice">Codice articolo</label>
         <input id="manCodice" type="text" placeholder="Es. 8003333333333" />
@@ -164,7 +263,7 @@
 
     <div class="card">
       <h2>Salvataggio e caricamento file</h2>
-      <p>Puoi anche esportare o importare un backup in JSON/CSV.</p>
+      <p>Backup e importazione in JSON/CSV.</p>
       <div class="btn-row">
         <button class="btn-outline" onclick="esportaJSON()">Scarica file JSON</button>
         <button class="btn-outline" onclick="esportaCSV()">Scarica file CSV</button>
@@ -205,9 +304,54 @@
 
     let archivioCache = {};
     let catalogoCache = { ...CATALOGO_DEFAULT };
+    let prodottoInAttesa = null;
+
+    // Buffer per catturare la lettura rapida da scanner USB/Bluetooth
+    let bufferScanner = "";
+    let ultimoTastoTime = 0;
 
     function setMsg(txt) {
       document.getElementById("messaggio").textContent = txt;
+    }
+
+    function getPrefissoPosizione() {
+      const raw = (document.getElementById("prefissoPosizione")?.value || "POS-").trim().toUpperCase();
+      return raw || "POS-";
+    }
+
+    function isCodicePosizione(codice) {
+      const pref = getPrefissoPosizione();
+      return codice.toUpperCase().startsWith(pref);
+    }
+
+    function aggiornaBoxAttesa() {
+      const box = document.getElementById("prodottoInAttesaBox");
+      if (!prodottoInAttesa) {
+        box.classList.remove("active");
+        box.innerHTML = `Nessun prodotto in attesa. Scansiona un <strong>codice prodotto</strong> per iniziare.`;
+        return;
+      }
+      box.classList.add("active");
+      box.innerHTML = `Prodotto in attesa: <strong>${prodottoInAttesa}</strong> (${nomeDaCodice(prodottoInAttesa)}) — Ora scansiona il <strong>codice posizione</strong> (oppure scansiona un altro prodotto per sovrascriverlo).`;
+    }
+
+    function annullaAttesa() {
+      prodottoInAttesa = null;
+      aggiornaBoxAttesa();
+      setMsg("Prodotto in attesa annullato.");
+    }
+
+    function aggiornaStatoScanner() {
+      const attivo = document.getElementById("autoScannerAttivo").checked;
+      const pill = document.getElementById("scannerStatoPill");
+      if (attivo) {
+        pill.textContent = "ASCOLTO ATTIVO";
+        pill.classList.remove("paused");
+      } else {
+        pill.textContent = "IN PAUSA";
+        pill.classList.add("paused");
+      }
+      aggiornaBoxAttesa();
     }
 
     function caricaArchivio() {
@@ -238,19 +382,19 @@
       renderTabella();
     }
 
-    // Ascolta in tempo reale le posizioni da Firebase
     rtdb.ref("posizioni").on("value", (snapshot) => {
       const val = snapshot.val();
       archivioCache = val && typeof val === "object" ? val : {};
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(archivioCache)); } catch (e) {}
       renderTabella();
-      setMsg("Connesso a Firebase in tempo reale: pronto per scansioni e modifiche.");
+      if (!prodottoInAttesa) {
+        setMsg("Connesso a Firebase in tempo reale: pronto per scansioni automatiche.");
+      }
     }, (err) => {
       console.error(err);
       setMsg("Errore di connessione a Firebase. Controlla le regole del database.");
     });
 
-    // Ascolta in tempo reale il catalogo nomi prodotti da Firebase
     rtdb.ref("catalogo").on("value", (snapshot) => {
       const val = snapshot.val();
       catalogoCache = val && typeof val === "object" ? val : {};
@@ -263,6 +407,86 @@
       return cat[codice] || "— (codice non ancora associato)";
     }
 
+    function registraPosizioneScansione(codiceArticolo, codicePosizione, origine = "scansione") {
+      const cod = codiceArticolo.trim();
+      const pos = codicePosizione.trim().toUpperCase();
+      if (!cod || !pos) return;
+
+      const dati = { ...caricaArchivio() };
+      dati[cod] = { posizioni: [pos], origine };
+      salvaArchivio(dati);
+
+      document.getElementById("scanCodice").value = cod;
+      document.getElementById("scanPosizione").value = pos;
+      setMsg(`Salvato su Firebase: articolo ${cod} (${nomeDaCodice(cod)}) → ${pos}.`);
+    }
+
+    // Gestione automatica di una lettura completa dello scanner (senza cliccare caselle)
+    function gestisciLetturaScanner(rawCodice) {
+      const codice = (rawCodice || "").trim();
+      if (!codice) return;
+
+      if (isCodicePosizione(codice)) {
+        const pos = codice.toUpperCase();
+        document.getElementById("scanPosizione").value = pos;
+
+        if (!prodottoInAttesa) {
+          setMsg(`Letta posizione ${pos}, ma nessun prodotto è in attesa. Scansiona prima un codice prodotto.`);
+          return;
+        }
+
+        const codDaSalvare = prodottoInAttesa;
+        prodottoInAttesa = null;
+        aggiornaBoxAttesa();
+        registraPosizioneScansione(codDaSalvare, pos, "scansione");
+      } else {
+        // È un codice prodotto: se c'era già un prodotto in attesa, lo sovrascrive
+        const eraInAttesa = prodottoInAttesa;
+        prodottoInAttesa = codice;
+        document.getElementById("scanCodice").value = codice;
+        aggiornaBoxAttesa();
+
+        if (eraInAttesa) {
+          setMsg(`Secondo prodotto letto: ${codice} ha sovrascritto ${eraInAttesa} in attesa. Ora scansiona la posizione.`);
+        } else {
+          setMsg(`Prodotto ${codice} (${nomeDaCodice(codice)}) caricato in attesa. Ora scansiona la posizione.`);
+        }
+      }
+    }
+
+    // Ascolta i tasti inviati dallo scanner ovunque nella pagina
+    document.addEventListener("keydown", (e) => {
+      const attivo = document.getElementById("autoScannerAttivo")?.checked;
+      if (!attivo) return;
+
+      // Se l'utente sta scrivendo a mano dentro un input/textarea, non interferire
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select") {
+        return;
+      }
+
+      const ora = Date.now();
+      // Se passa più di 400ms tra due tasti, resetta un eventuale residuo precedente
+      if (ora - ultimoTastoTime > 400) {
+        bufferScanner = "";
+      }
+      ultimoTastoTime = ora;
+
+      if (e.key === "Enter") {
+        if (bufferScanner.trim().length > 0) {
+          e.preventDefault();
+          const letto = bufferScanner;
+          bufferScanner = "";
+          gestisciLetturaScanner(letto);
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        bufferScanner += e.key;
+      }
+    });
+
     function salvaNomeProdotto() {
       const cod = document.getElementById("nomeCodice").value.trim();
       const nome = document.getElementById("nomeProdotto").value.trim();
@@ -273,20 +497,20 @@
       const cat = caricaCatalogo();
       cat[cod] = nome;
       salvaCatalogo(cat);
+      aggiornaBoxAttesa();
       setMsg(`Conversione salvata su Firebase: ${cod} → "${nome}".`);
     }
 
-    function salvaScansione() {
+    function salvaScansioneManuale() {
       const cod = document.getElementById("scanCodice").value.trim();
       const pos = document.getElementById("scanPosizione").value.trim().toUpperCase();
       if (!cod || !pos) {
         setMsg("Compila sia il codice articolo sia il codice posizione.");
         return;
       }
-      const dati = { ...caricaArchivio() };
-      dati[cod] = { posizioni: [pos], origine: "scansione" };
-      salvaArchivio(dati);
-      setMsg(`Salvato su Firebase: articolo ${cod} (${nomeDaCodice(cod)}) ora è in ${pos}.`);
+      prodottoInAttesa = null;
+      aggiornaBoxAttesa();
+      registraPosizioneScansione(cod, pos, "scansione");
     }
 
     function aggiungiPosizione() {
@@ -307,11 +531,17 @@
     function eliminaArticolo(cod) {
       const dati = { ...caricaArchivio() };
       delete dati[cod];
+      if (prodottoInAttesa === cod) {
+        prodottoInAttesa = null;
+        aggiornaBoxAttesa();
+      }
       salvaArchivio(dati);
       setMsg(`Articolo ${cod} rimosso da Firebase.`);
     }
 
     function svuotaDati() {
+      prodottoInAttesa = null;
+      aggiornaBoxAttesa();
       salvaArchivio({});
       setMsg("Posizioni svuotate su Firebase.");
     }
@@ -403,6 +633,7 @@
       });
     }
 
+    aggiornaStatoScanner();
     renderTabella();
   </script>
 </body>
