@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <!-- Strumenti Firebase per collegare la pagina al database -->
+  <!-- SDK Firebase Realtime Database -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script>
@@ -23,7 +23,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supermercato Boscolo — Mappa del Punto Vendita</title>
+  <title>Supermercato Boscolo — Mappa Punto Vendita</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -32,10 +32,8 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
-      --corsia-chiara: #93c5fd;
-      --modulo-scuro: #1d4ed8;
-      --speciale-bg: #fef3c7;
-      --speciale-bordo: #f59e0b;
+      --corsia-chiara: rgba(59, 130, 246, 0.45); /* Evidenziazione Zona (Chiara) */
+      --modulo-scuro: rgba(29, 78, 216, 0.85);   /* Evidenziazione Modulo (Scura) */
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -58,235 +56,158 @@
       margin-bottom: 14px;
     }
 
-    .search-row {
-      display: flex;
-      gap: 8px;
-      position: relative;
-    }
-
-    .input-wrap {
-      flex: 1;
-      position: relative;
-    }
+    .search-row { display: flex; gap: 8px; position: relative; }
+    .input-wrap { flex: 1; position: relative; }
 
     input {
-      width: 100%;
-      padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
-      outline: none;
-      background: #f1f5f9;
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 1rem; outline: none; background: #f1f5f9;
     }
     input:focus { background: #fff; border-color: var(--primary); }
 
     .suggestions-box {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
-      max-height: 240px;
-      overflow-y: auto;
-      z-index: 200;
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14); max-height: 240px; overflow-y: auto; z-index: 200;
     }
-
-    .suggestions-box.open {
-      display: block;
-    }
+    .suggestions-box.open { display: block; }
 
     .suggestion-item {
-      padding: 10px 14px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 0.92rem;
+      padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; border-bottom: 1px solid #f1f5f9; font-size: 0.92rem;
     }
-
-    .suggestion-item:last-child {
-      border-bottom: none;
-    }
-
-    .suggestion-item:hover,
-    .suggestion-item.selected {
-      background: #eff6ff;
-      color: #1e40af;
-    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item.selected { background: #eff6ff; color: #1e40af; }
 
     .suggestion-code {
-      font-size: 0.78rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      white-space: nowrap;
+      font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     button.btn-cerca {
-      padding: 10px 18px; background: var(--primary); color: #fff;
-      border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
+      padding: 10px 18px; background: var(--primary); color: #fff; border: none;
+      border-radius: 10px; font-weight: 700; cursor: pointer;
     }
 
     .result-box {
-      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
-      background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #eff6ff;
+      border: 1px solid #bfdbfe; font-size: 0.88rem; color: #1e40af;
     }
 
-    .sync-status {
-      margin-top: 6px;
-      font-size: 0.76rem;
-      color: var(--muted);
-      text-align: right;
-    }
+    .sync-status { margin-top: 6px; font-size: 0.76rem; color: var(--muted); text-align: right; }
 
     .map-container {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-      text-align: center;
+      background: #ffffff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); text-align: center;
     }
 
-    svg { width: 100%; height: auto; max-height: 550px; }
+    svg { width: 100%; height: auto; max-height: 600px; border-radius: 8px; }
 
-    .wall { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 2; }
-    .dept-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
-    .dept-label { font-size: 11px; font-weight: 700; fill: #64748b; text-anchor: middle; }
+    /* Stili per la doppia evidenziazione sulla mappa muta */
+    .corsia-overlay { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.3s; }
+    .corsia-overlay.attiva { fill: var(--corsia-chiara) !important; stroke: #2563eb !important; }
 
-    .corsia-bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s, stroke 0.3s; }
-    .corsia-bg.attiva { fill: var(--corsia-chiara); stroke: #2563eb; stroke-width: 2; }
-
-    .modulo-box { fill: #e2e8f0; stroke: #cbd5e1; stroke-width: 1; transition: fill 0.3s; }
-    .modulo-box.attivo { fill: var(--modulo-scuro) !important; stroke: #1e40af; stroke-width: 2; }
-
-    .speciale-box.attivo { fill: var(--speciale-bg) !important; stroke: var(--speciale-bordo) !important; stroke-width: 2; }
-
-    .text-mod { font-size: 8px; font-weight: 700; fill: #475569; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-    .modulo-box.attivo + .text-mod { fill: #ffffff; }
+    .modulo-overlay { fill: transparent; stroke: transparent; stroke-width: 1.5; transition: all 0.3s; }
+    .modulo-overlay.attivo { fill: var(--modulo-scuro) !important; stroke: #1e40af !important; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header-bar">
       <h1>Supermercato Boscolo</h1>
-      <p class="sub">Planimetria interattiva punto vendita</p>
+      <p class="sub">Planimetria punto vendita</p>
     </div>
 
     <div class="search-card">
       <div class="search-row">
         <div class="input-wrap">
-          <input
-            id="inputRicerca"
-            type="text"
-            autocomplete="off"
-            placeholder="Cerca per nome (es. Emmental) o codice EAN"
-          />
+          <input id="inputRicerca" type="text" autocomplete="off" placeholder="Cerca un prodotto (es. Emmental)" />
           <div id="suggestionsBox" class="suggestions-box" role="listbox"></div>
         </div>
         <button class="btn-cerca" onclick="cercaProdotto()">Cerca</button>
       </div>
       <div id="risultatoRicerca" class="result-box">
-        Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.
+        Scrivi il nome di un prodotto o scansiona un codice per vedere dove si trova.
       </div>
       <div id="syncStatus" class="sync-status">Connessione a Firebase in corso...</div>
     </div>
 
     <div class="map-container">
-      <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="780" height="480" rx="10" class="wall" />
+      <svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+        <!-- IMMAGINE DI SFONDO MUTA (supermercatoprova.jpeg) -->
+        <image href="supermercatoprova.jpeg" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" />
 
-        <g id="BAKERY" class="dept-group">
-          <rect x="30" y="30" width="120" height="70" rx="6" class="dept-box speciale-box" />
-          <text x="90" y="65" class="dept-label">PANETTERIA</text>
-        </g>
+        <!-- === OVERLAY INVISIBILI PER CORSIE E MODULI === -->
 
-        <g id="INGRESSO-01" class="dept-group">
-          <rect x="30" y="120" width="120" height="180" rx="6" class="dept-box speciale-box" opacity="0.9" />
-          <text x="90" y="210" class="dept-label">ORTOFRUTTA</text>
-        </g>
-
-        <g id="B01_GROUP">
-          <rect id="B01" x="180" y="30" width="220" height="50" rx="6" class="corsia-bg" />
-          <text x="290" y="45" class="dept-label">BANCO B01 (GASTRONOMIA / CARNE)</text>
-          <rect id="POS-B01-SX-M01" x="190" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="212" y="63" class="text-mod">SX-M01</text>
-          <rect id="POS-B01-SX-M02" x="240" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="262" y="63" class="text-mod">SX-M02</text>
-          <rect id="POS-B01-DX-M01" x="295" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="317" y="63" class="text-mod">DX-M01</text>
-          <rect id="POS-B01-DX-M02" x="345" y="52" width="45" height="22" rx="3" class="modulo-box" /><text x="367" y="63" class="text-mod">DX-M02</text>
-        </g>
-
-        <g id="CHILLED" class="dept-group">
-          <rect x="420" y="30" width="200" height="50" rx="6" class="dept-box speciale-box" />
-          <text x="520" y="60" class="dept-label">FRIGHI A MURO</text>
-        </g>
-
-        <g id="FROZEN" class="dept-group">
-          <rect x="640" y="30" width="130" height="160" rx="6" class="dept-box speciale-box" />
-          <text x="705" y="110" class="dept-label">SURGELATI</text>
-        </g>
-
-        <g id="CASSE-01" class="dept-group">
-          <rect x="250" y="410" width="350" height="60" rx="6" class="dept-box speciale-box" />
-          <text x="425" y="445" class="dept-label">BARRIERA CASSE / USCITA</text>
-        </g>
-
+        <!-- CORSIA 1 (In alto al centro) -->
         <g id="C01_GROUP">
-          <rect id="C01" x="200" y="120" width="100" height="250" rx="6" class="corsia-bg" />
-          <text x="250" y="110" class="dept-label">CORSIA 1</text>
-
-          <rect id="POS-C01-SX-M01" x="210" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="162" class="text-mod">M01</text>
-          <rect id="POS-C01-SX-M02" x="210" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="217" class="text-mod">M02</text>
-          <rect id="POS-C01-SX-M03" x="210" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="272" class="text-mod">M03</text>
-          <rect id="POS-C01-SX-M04" x="210" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="227" y="327" class="text-mod">M04</text>
-
-          <rect id="POS-C01-DX-M01" x="255" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="162" class="text-mod">M01</text>
-          <rect id="POS-C01-DX-M02" x="255" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="217" class="text-mod">M02</text>
-          <rect id="POS-C01-DX-M03" x="255" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="272" class="text-mod">M03</text>
-          <rect id="POS-C01-DX-M04" x="255" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="272" y="327" class="text-mod">M04</text>
+          <rect id="C01" x="270" y="150" width="340" height="70" class="corsia-overlay" />
+          <!-- Moduli DX (1-7) -->
+          <rect id="POS-C01-DX-M01" x="200" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M02" x="260" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M03" x="320" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M04" x="380" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M05" x="440" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M06" x="500" y="110" width="50" height="30" class="modulo-overlay" />
+          <rect id="POS-C01-DX-M07" x="560" y="110" width="50" height="30" class="modulo-overlay" />
+          <!-- Moduli SX (1-7) -->
+          <rect id="POS-C01-SX-M01" x="270" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M02" x="320" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M03" x="370" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M04" x="420" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M05" x="470" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M06" x="520" y="160" width="45" height="25" class="modulo-overlay" />
+          <rect id="POS-C01-SX-M07" x="570" y="160" width="45" height="25" class="modulo-overlay" />
         </g>
 
+        <!-- CORSIA 2 -->
         <g id="C02_GROUP">
-          <rect id="C02" x="350" y="120" width="100" height="250" rx="6" class="corsia-bg" />
-          <text x="400" y="110" class="dept-label">CORSIA 2</text>
-
-          <rect id="POS-C02-SX-M01" x="360" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="162" class="text-mod">M01</text>
-          <rect id="POS-C02-SX-M02" x="360" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="217" class="text-mod">M02</text>
-          <rect id="POS-C02-SX-M03" x="360" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="272" class="text-mod">M03</text>
-          <rect id="POS-C02-SX-M04" x="360" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="377" y="327" class="text-mod">M04</text>
-
-          <rect id="POS-C02-DX-M01" x="405" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="162" class="text-mod">M01</text>
-          <rect id="POS-C02-DX-M02" x="405" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="217" class="text-mod">M02</text>
-          <rect id="POS-C02-DX-M03" x="405" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="272" class="text-mod">M03</text>
-          <rect id="POS-C02-DX-M04" x="405" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="422" y="327" class="text-mod">M04</text>
+          <rect id="C02" x="260" y="195" width="350" height="120" class="corsia-overlay" />
+          <rect id="POS-C02-DX-M01" x="280" y="200" width="40" height="25" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M02" x="325" y="200" width="40" height="25" class="modulo-overlay" />
+          <rect id="POS-C02-DX-M03" x="370" y="200" width="40" height="25" class="modulo-overlay" />
+          <rect id="POS-C02-SX-M01" x="265" y="270" width="60" height="25" class="modulo-overlay" />
+          <rect id="POS-C02-SX-M02" x="330" y="270" width="60" height="25" class="modulo-overlay" />
         </g>
 
+        <!-- CORSIE VERTIICALI (C3, C4, C5 in basso a sinistra) -->
         <g id="C03_GROUP">
-          <rect id="C03" x="500" y="120" width="100" height="250" rx="6" class="corsia-bg" />
-          <text x="550" y="110" class="dept-label">CORSIA 3</text>
-
-          <rect id="POS-C03-SX-M01" x="510" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="162" class="text-mod">M01</text>
-          <rect id="POS-C03-SX-M02" x="510" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="217" class="text-mod">M02</text>
-          <rect id="POS-C03-SX-M03" x="510" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="272" class="text-mod">M03</text>
-          <rect id="POS-C03-SX-M04" x="510" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="527" y="327" class="text-mod">M04</text>
-
-          <rect id="POS-C03-DX-M01" x="555" y="140" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="162" class="text-mod">M01</text>
-          <rect id="POS-C03-DX-M02" x="555" y="195" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="217" class="text-mod">M02</text>
-          <rect id="POS-C03-DX-M03" x="555" y="250" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="272" class="text-mod">M03</text>
-          <rect id="POS-C03-DX-M04" x="555" y="305" width="35" height="45" rx="4" class="modulo-box" /><text x="572" y="327" class="text-mod">M04</text>
+          <rect id="C03" x="245" y="400" width="50" height="350" class="corsia-overlay" />
+          <rect id="POS-C03-SX-M01" x="270" y="410" width="22" height="40" class="modulo-overlay" />
+          <rect id="POS-C03-SX-M02" x="270" y="455" width="22" height="40" class="modulo-overlay" />
+          <rect id="POS-C03-SX-M03" x="270" y="500" width="22" height="40" class="modulo-overlay" />
         </g>
 
+        <g id="C04_GROUP">
+          <rect id="C04" x="140" y="400" width="100" height="350" class="corsia-overlay" />
+          <rect id="POS-C04-DX-M01" x="145" y="410" width="22" height="40" class="modulo-overlay" />
+          <rect id="POS-C04-SX-M01" x="215" y="410" width="22" height="40" class="modulo-overlay" />
+        </g>
+
+        <g id="C05_GROUP">
+          <rect id="C05" x="40" y="400" width="95" height="350" class="corsia-overlay" />
+          <rect id="POS-C05-SX-M01" x="45" y="440" width="22" height="40" class="modulo-overlay" />
+          <rect id="POS-C05-DX-M01" x="115" y="440" width="22" height="40" class="modulo-overlay" />
+        </g>
+
+        <!-- ISOLE (I01, I03, I04, I05) -->
         <g id="I01_GROUP">
-          <rect id="I01" x="640" y="220" width="130" height="150" rx="6" class="corsia-bg" />
-          <text x="705" y="210" class="dept-label">ISOLA I01</text>
-          <rect id="POS-I01-SX-M01" x="650" y="235" width="50" height="55" rx="4" class="modulo-box" /><text x="675" y="262" class="text-mod">SX-M01</text>
-          <rect id="POS-I01-DX-M01" x="710" y="235" width="50" height="55" rx="4" class="modulo-box" /><text x="735" y="262" class="text-mod">DX-M01</text>
-          <rect id="POS-I01-SX-M02" x="650" y="300" width="50" height="55" rx="4" class="modulo-box" /><text x="675" y="327" class="text-mod">SX-M02</text>
-          <rect id="POS-I01-DX-M02" x="710" y="300" width="50" height="55" rx="4" class="modulo-box" /><text x="735" y="327" class="text-mod">DX-M02</text>
+          <rect id="I01" x="665" y="160" width="105" height="65" class="corsia-overlay" />
+          <rect id="POS-I01-SX-M01" x="670" y="165" width="95" height="55" class="modulo-overlay" />
+        </g>
+
+        <g id="I05_GROUP">
+          <rect id="I05" x="350" y="470" width="150" height="120" class="corsia-overlay" />
+          <rect id="POS-I05-SX-M01" x="360" y="475" width="40" height="30" class="modulo-overlay" />
+        </g>
+
+        <g id="I04_GROUP">
+          <rect id="I04" x="375" y="675" width="130" height="75" class="corsia-overlay" />
+          <rect id="POS-I04-SX-M01" x="380" y="680" width="120" height="65" class="modulo-overlay" />
+        </g>
+
+        <g id="I03_GROUP">
+          <rect id="I03" x="640" y="765" width="205" height="70" class="corsia-overlay" />
+          <rect id="POS-I03-SX-M01" x="645" y="770" width="90" height="60" class="modulo-overlay" />
         </g>
       </svg>
     </div>
@@ -299,15 +220,13 @@
     const CATALOGO_DEFAULT = {
       "8001111111111": "Formaggio Emmental",
       "8002222222222": "Pasta di Semola",
-      "8003333333333": "Acqua Naturale Promo",
-      "8004444444444": "Latte Fresco Intero",
-      "8005555555555": "Biscotti Colazione"
+      "8003333333333": "Acqua Naturale Promo"
     };
 
     const POSIZIONI_DEFAULT = {
-      "8001111111111": { posizioni: ["POS-C01-SX-M02"], origine: "scansione" },
-      "8002222222222": { posizioni: ["POS-C02-DX-M03"], origine: "scansione" },
-      "8003333333333": { posizioni: ["INGRESSO-01", "POS-C02-DX-M03"], origine: "manuale" }
+      "8001111111111": { posizioni: ["POS-C01-SX-M02"] },
+      "8002222222222": { posizioni: ["POS-C02-DX-M03"] },
+      "8003333333333": { posizioni: ["POS-I01-SX-M01"] }
     };
 
     let archivioFirebase = null;
@@ -321,51 +240,26 @@
 
       rtdb.ref("posizioni").on("value", (snapshot) => {
         const val = snapshot.val();
-        if (val && typeof val === "object") {
-          archivioFirebase = val;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(val)); } catch (e) {}
-        } else {
-          archivioFirebase = {};
-        }
+        archivioFirebase = (val && typeof val === "object") ? val : {};
         statusEl.textContent = "Sincronizzato in tempo reale con Firebase";
-        if (ultimoCodiceCercato) {
-          cercaProdotto(ultimoCodiceCercato);
-        }
+        if (ultimoCodiceCercato) cercaProdotto(ultimoCodiceCercato);
       }, (err) => {
-        console.error(err);
-        statusEl.textContent = "Uso copia locale / dati predefiniti";
+        statusEl.textContent = "Uso dati locali";
       });
 
       rtdb.ref("catalogo").on("value", (snapshot) => {
         const val = snapshot.val();
-        if (val && typeof val === "object") {
-          catalogoFirebase = val;
-          try { localStorage.setItem(CATALOG_KEY, JSON.stringify(val)); } catch (e) {}
-        }
-        if (ultimoCodiceCercato) {
-          cercaProdotto(ultimoCodiceCercato);
-        }
+        if (val && typeof val === "object") catalogoFirebase = val;
+        if (ultimoCodiceCercato) cercaProdotto(ultimoCodiceCercato);
       });
     }
 
     function caricaArchivio() {
-      if (archivioFirebase && Object.keys(archivioFirebase).length > 0) {
-        return archivioFirebase;
-      }
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return POSIZIONI_DEFAULT;
+      return (archivioFirebase && Object.keys(archivioFirebase).length > 0) ? archivioFirebase : POSIZIONI_DEFAULT;
     }
 
     function caricaCatalogo() {
-      let locale = {};
-      try {
-        const raw = localStorage.getItem(CATALOG_KEY);
-        if (raw) locale = JSON.parse(raw);
-      } catch (e) {}
-      return { ...CATALOGO_DEFAULT, ...locale, ...(catalogoFirebase || {}) };
+      return { ...CATALOGO_DEFAULT, ...(catalogoFirebase || {}) };
     }
 
     function getProdottiDisponibili() {
@@ -373,14 +267,11 @@
       const catalogo = caricaCatalogo();
 
       return Object.keys(archivio)
-        .filter(codice => {
-          const item = archivio[codice];
-          return item && Array.isArray(item.posizioni) && item.posizioni.length > 0;
-        })
-        .map(codice => ({
-          codice,
-          nome: catalogo[codice] || archivio[codice].nome || `Articolo ${codice}`,
-          posizioni: archivio[codice].posizioni
+        .filter(cod => archivio[cod] && Array.isArray(archivio[cod].posizioni) && archivio[cod].posizioni.length > 0)
+        .map(cod => ({
+          codice: cod,
+          nome: catalogo[cod] || `Articolo ${cod}`,
+          posizioni: archivio[cod].posizioni
         }));
     }
 
@@ -390,45 +281,20 @@
       const q = inputEl.value.trim().toLowerCase();
 
       indiceSelezionato = -1;
-
-      if (!q) {
-        suggerimentiCorrenti = [];
-        boxEl.classList.remove("open");
-        boxEl.innerHTML = "";
-        return;
-      }
+      if (!q) { boxEl.classList.remove("open"); return; }
 
       const disponibili = getProdottiDisponibili();
-      suggerimentiCorrenti = disponibili
-        .filter(p =>
-          p.nome.toLowerCase().includes(q) ||
-          p.codice.toLowerCase().includes(q)
-        )
-        .slice(0, 6);
+      suggerimentiCorrenti = disponibili.filter(p => p.nome.toLowerCase().includes(q) || p.codice.toLowerCase().includes(q)).slice(0, 6);
 
-      if (!suggerimentiCorrenti.length) {
-        boxEl.classList.remove("open");
-        boxEl.innerHTML = "";
-        return;
-      }
+      if (!suggerimentiCorrenti.length) { boxEl.classList.remove("open"); return; }
 
-      boxEl.innerHTML = suggerimentiCorrenti
-        .map((item, idx) => `
-          <div class="suggestion-item" data-index="${idx}" onclick="selezionaSuggerimento(${idx})">
-            <span><strong>${item.nome}</strong></span>
-            <span class="suggestion-code">${item.codice}</span>
-          </div>
-        `)
-        .join("");
-
+      boxEl.innerHTML = suggerimentiCorrenti.map((item, idx) => `
+        <div class="suggestion-item" data-index="${idx}" onclick="selezionaSuggerimento(${idx})">
+          <span><strong>${item.nome}</strong></span>
+          <span class="suggestion-code">${item.codice}</span>
+        </div>
+      `).join("");
       boxEl.classList.add("open");
-    }
-
-    function aggiornaEvidenziazioneSuggerimento() {
-      const items = document.querySelectorAll(".suggestion-item");
-      items.forEach((el, idx) => {
-        el.classList.toggle("selected", idx === indiceSelezionato);
-      });
     }
 
     function selezionaSuggerimento(idx) {
@@ -445,9 +311,8 @@
     }
 
     function resetEvidenziazioni() {
-      document.querySelectorAll(".corsia-bg").forEach(el => el.classList.remove("attiva"));
-      document.querySelectorAll(".modulo-box").forEach(el => el.classList.remove("attivo"));
-      document.querySelectorAll(".speciale-box").forEach(el => el.classList.remove("attivo"));
+      document.querySelectorAll(".corsia-overlay").forEach(el => el.classList.remove("attiva"));
+      document.querySelectorAll(".modulo-overlay").forEach(el => el.classList.remove("attivo"));
     }
 
     function evidenziaPosizioni(posizioni) {
@@ -456,23 +321,17 @@
       posizioni.forEach(pos => {
         const cod = pos.trim().toUpperCase();
 
-        // Supporta prefisso POS- con zona C (Corsia), I (Isola) o B (Banco), es. POS-C02-SX-M02, POS-I01-DX-M01, POS-B01-SX-M01
         if (cod.startsWith("POS-")) {
           const parti = cod.split("-");
-          const zonaId = parti[1]; // es. C02, I01, B01
-          if (zonaId && /^[CIB]\d+$/i.test(zonaId)) {
+          const zonaId = parti[1]; // es. C01, C02, I01
+          if (zonaId) {
             const elZona = document.getElementById(zonaId);
             if (elZona) elZona.classList.add("attiva");
           }
-        } else if (/^[CIB]\d+$/i.test(cod)) {
-          const elZonaDiretta = document.getElementById(cod);
-          if (elZonaDiretta) elZonaDiretta.classList.add("attiva");
         }
 
         const elModulo = document.getElementById(cod);
-        if (elModulo) {
-          elModulo.classList.add("attivo");
-        }
+        if (elModulo) elModulo.classList.add("attivo");
       });
     }
 
@@ -484,66 +343,36 @@
 
       if (!q) {
         ultimoCodiceCercato = null;
-        box.innerHTML = "Scrivi il nome di un prodotto o un codice articolo per evidenziare la posizione.";
+        box.innerHTML = "Scrivi il nome di un prodotto o scansiona un codice per vedere dove si trova.";
         resetEvidenziazioni();
         return;
       }
 
-      let trovato = disponibili.find(
-        p => p.codice.toLowerCase() === q || p.nome.toLowerCase() === q
-      );
+      let trovato = disponibili.find(p => p.codice.toLowerCase() === q || p.nome.toLowerCase() === q) ||
+                    disponibili.find(p => p.nome.toLowerCase().includes(q) || p.codice.toLowerCase().includes(q));
 
       if (!trovato) {
-        trovato = disponibili.find(
-          p => p.nome.toLowerCase().includes(q) || p.codice.toLowerCase().includes(q)
-        );
-      }
-
-      if (!trovato) {
-        box.innerHTML = `Nessun prodotto disponibile trovato per <strong>${q}</strong>.`;
+        box.innerHTML = `Nessun prodotto trovato per <strong>${q}</strong>.`;
         resetEvidenziazioni();
         return;
       }
 
       ultimoCodiceCercato = trovato.codice;
-      box.innerHTML = `<strong>${trovato.nome}</strong> (<code>${trovato.codice}</code>) — Posizione/i: <strong>${trovato.posizioni.join(", ")}</strong>`;
+      box.innerHTML = `<strong>${trovato.nome}</strong> (<code>${trovato.codice}</code>) — Posizione: <strong>${trovato.posizioni.join(", ")}</strong>`;
       evidenziaPosizioni(trovato.posizioni);
     }
 
     const inputRicercaEl = document.getElementById("inputRicerca");
-
     inputRicercaEl.addEventListener("input", aggiornaSuggerimenti);
-
     inputRicercaEl.addEventListener("keydown", e => {
-      const boxOpen = document.getElementById("suggestionsBox").classList.contains("open");
-
-      if (e.key === "ArrowDown" && boxOpen && suggerimentiCorrenti.length) {
-        e.preventDefault();
-        indiceSelezionato = (indiceSelezionato + 1) % suggerimentiCorrenti.length;
-        aggiornaEvidenziazioneSuggerimento();
-      } else if (e.key === "ArrowUp" && boxOpen && suggerimentiCorrenti.length) {
-        e.preventDefault();
-        indiceSelezionato = (indiceSelezionato - 1 + suggerimentiCorrenti.length) % suggerimentiCorrenti.length;
-        aggiornaEvidenziazioneSuggerimento();
-      } else if (e.key === "Escape") {
-        chiudiSuggerimenti();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (boxOpen && indiceSelezionato >= 0) {
-          selezionaSuggerimento(indiceSelezionato);
-        } else {
-          cercaProdotto();
-        }
-      }
+      if (e.key === "Enter") { e.preventDefault(); cercaProdotto(); }
     });
-
     document.addEventListener("click", e => {
-      if (!e.target.closest(".search-card")) {
-        chiudiSuggerimenti();
-      }
+      if (!e.target.closest(".search-card")) chiudiSuggerimenti();
     });
 
     avviaSincronizzazioneFirebase();
   </script>
 </body>
+</html>
 </html>
