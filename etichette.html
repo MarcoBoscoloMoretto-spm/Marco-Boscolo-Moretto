@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stampa Codici a Barre — Supermercato Boscolo</title>
+  <!-- Libreria JsBarcode per generare i codici a barre Code 128 -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --border: #cbd5e1;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 20px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .no-print {
+      max-width: 900px;
+      margin: 0 auto 20px auto;
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .column {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .column h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+      color: #1e293b;
+      text-align: center;
+    }
+    .barcode-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+    .barcode-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Stili specifici per la stampa */
+    @media print {
+      .no-print { display: none; }
+      body { background: white; margin: 0; padding: 0; }
+      .grid-2 { max-width: 100%; gap: 10px; }
+      .column { border: none; padding: 0; }
+      .barcode-card { page-break-inside: avoid; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print">
+    <div>
+      <h1 style="margin:0; font-size:1.3rem;">Generatore Codici a Barre</h1>
+      <p style="margin:4px 0 0 0; color:#64748b; font-size:0.9rem;">Pronto per testare la scansione o stampare su carta.</p>
+    </div>
+    <button onclick="window.print()">Stampa / Salva PDF</button>
+  </div>
+
+  <div class="grid-2">
+    <!-- COLONNA PRODOTTI -->
+    <div class="column">
+      <h2>1. CODICI PRODOTTI (EAN/Articoli)</h2>
+      <div id="col-prodotti"></div>
+    </div>
+
+    <!-- COLONNA POSIZIONI -->
+    <div class="column">
+      <h2>2. CODICI POSIZIONI (POS-...)</h2>
+      <div id="col-posizioni"></div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Dati dei prodotti per il test
+    const prodotti = [
+      { nome: "Formaggio Emmental", codice: "8001111111111" },
+      { nome: "Pasta di Semola", codice: "8002222222222" },
+      { nome: "Acqua Naturale Promo", codice: "8003333333333" },
+      { nome: "Latte Fresco Intero", codice: "8004444444444" },
+      { nome: "Biscotti Colazione", codice: "8005555555555" }
+    ];
+
+    // 2. Dati delle posizioni (Corsia C, Isola I, Banco B)
+    const posizioni = [
+      { etichetta: "Corsia 1 - SX - Modulo 1", codice: "POS-C01-SX-M01" },
+      { etichetta: "Corsia 1 - SX - Modulo 2", codice: "POS-C01-SX-M02" },
+      { etichetta: "Corsia 2 - DX - Modulo 3", codice: "POS-C02-DX-M03" },
+      { etichetta: "Isola 1 - SX - Modulo 1", codice: "POS-I01-SX-M01" },
+      { etichetta: "Banco 1 - DX - Modulo 2", codice: "POS-B01-DX-M02" }
+    ];
+
+    // Genera la colonna prodotti
+    const colProdotti = document.getElementById("col-prodotti");
+    prodotti.forEach((p, i) => {
+      const idSvg = `prod-${i}`;
+      colProdotti.innerHTML += `
+        <div class="barcode-card">
+          <div class="barcode-title">${p.nome}</div>
+          <svg id="${idSvg}"></svg>
+        </div>
+      `;
+    });
+
+    // Genera la colonna posizioni
+    const colPosizioni = document.getElementById("col-posizioni");
+    posizioni.forEach((pos, i) => {
+      const idSvg = `pos-${i}`;
+      colPosizioni.innerHTML += `
+        <div class="barcode-card">
+          <div class="barcode-title">${pos.etichetta}</div>
+          <svg id="${idSvg}"></svg>
+        </div>
+      `;
+    });
+
+    // Renderizza i codici a barre usando JsBarcode (Code 128)
+    window.onload = function() {
+      prodotti.forEach((p, i) => {
+        JsBarcode(`#prod-${i}`, p.codice, {
+          format: "CODE128",
+          width: 2,
+          height: 50,
+          displayValue: true
+        });
+      });
+
+      posizioni.forEach((pos, i) => {
+        JsBarcode(`#pos-${i}`, pos.codice, {
+          format: "CODE128",
+          width: 2,
+          height: 50,
+          displayValue: true
+        });
+      });
+    };
+  </script>
+</body>
+</html>
